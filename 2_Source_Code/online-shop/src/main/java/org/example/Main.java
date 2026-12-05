@@ -1,5 +1,7 @@
 package org.example;
 
+import java.util.List;
+
 import org.example.cli.AuthCli;
 import org.example.cli.CartCli;
 import org.example.cli.CatalogCli;
@@ -101,7 +103,7 @@ public final class Main {
         OrderManagementService orderManagementService = new OrderManagementService(orderRepository,
                 accessGuard);
         PaymentService paymentService = new PaymentService(new InMemoryPaymentRepository(), orderService,
-                stockService, paymentGateway);
+                stockService, paymentGateway, List.of(stockService));
         ReviewService reviewService = new ReviewService(productRepository, orderService, accessGuard);
 
         new SampleDataLoader(userRepository, categoryService, productManagementService, passwordEncoder)

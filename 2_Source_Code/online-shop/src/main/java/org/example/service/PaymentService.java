@@ -11,20 +11,25 @@ import org.example.service.dto.PaymentRequest;
 
 /**
  * Pays orders through the payment gateway and applies the gateway's answer.
+ * It depends only on abstractions for stock checks and for what happens after a
+ * successful payment (DIP), so new post-payment steps need no change here (OCP).
  */
 public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final OrderService orderService;
-    private final StockService stockService;
+    private final StockAvailabilityChecker stockAvailabilityChecker;
     private final PaymentGateway paymentGateway;
+    private final List<OrderPaidListener> orderPaidListeners;
 
     public PaymentService(PaymentRepository paymentRepository, OrderService orderService,
-                          StockService stockService, PaymentGateway paymentGateway) {
+                          StockAvailabilityChecker stockAvailabilityChecker, PaymentGateway paymentGateway,
+                          List<OrderPaidListener> orderPaidListeners) {
         this.paymentRepository = paymentRepository;
         this.orderService = orderService;
-        this.stockService = stockService;
+        this.stockAvailabilityChecker = stockAvailabilityChecker;
         this.paymentGateway = paymentGateway;
+        this.orderPaidListeners = List.copyOf(orderPaidListeners);
     }
 
     /** Starts one payment attempt; the returned payment is SUCCESSFUL or FAILED. */
@@ -33,7 +38,7 @@ public class PaymentService {
         if (!order.canBePaid()) {
             throw new BusinessRuleException("This order is already paid");
         }
-        stockService.ensureStockAvailable(order);
+        stockAvailabilityChecker.ensureStockAvailable(order);
         Payment payment = new Payment(order.getId(), order.getTotalAmount());
         order.addPayment(payment);
         paymentRepository.save(payment);
@@ -58,7 +63,7 @@ public class PaymentService {
         }
         payment.markSuccessful(result.getTransactionId());
         order.markAsPaid();
-        stockService.reduceStockForOrder(order);
+        orderPaidListeners.forEach(listener -> listener.onOrderPaid(order));
     }
 
     private void failPayment(Order order, Payment payment, String reason) {

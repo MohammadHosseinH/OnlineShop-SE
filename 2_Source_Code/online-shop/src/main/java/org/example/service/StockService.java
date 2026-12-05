@@ -15,7 +15,7 @@ import org.example.repository.StockChangeLogRepository;
  * Stock queries and changes; every change is recorded through the
  * {@link StockChangeLogRepository} abstraction.
  */
-public class StockService {
+public class StockService implements StockAvailabilityChecker, OrderPaidListener {
 
     private static final String SYSTEM_ACTOR = "SYSTEM";
 
@@ -48,6 +48,7 @@ public class StockService {
     }
 
     /** Fails when any product of the order is inactive or has too little stock. */
+    @Override
     public void ensureStockAvailable(Order order) {
         for (OrderItem item : order.getItems()) {
             Product product = productRepository.getById(item.getProductId());
@@ -59,7 +60,8 @@ public class StockService {
     }
 
     /** Reduces stock and counts the sales of a paid order. */
-    public void reduceStockForOrder(Order order) {
+    @Override
+    public void onOrderPaid(Order order) {
         for (OrderItem item : order.getItems()) {
             Product product = productRepository.getById(item.getProductId());
             applyChange(product, -item.getQuantity(), SYSTEM_ACTOR, StockChangeReason.ORDER_PAYMENT);
