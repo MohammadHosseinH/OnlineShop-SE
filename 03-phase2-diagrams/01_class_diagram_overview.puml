@@ -1,0 +1,106 @@
+@startuml
+ title Online Shop - Class Diagram Overview (Phase 1 implementation)
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "org.example.cli" {
+ class CliApplication
+ class CheckoutCli
+ class SessionContext
+ class ConsoleIO
+ class ConsoleFormatter
+}
+package "org.example.service" {
+ class OrderService
+ class CategoryService
+ class ReviewService
+ class PaymentService
+ class CartService
+ class AddressService
+ class StockService
+ class ProductService
+ class UserService
+ interface PaymentGateway
+ class SimulatedPaymentGateway
+ interface PasswordEncoder
+ class Sha256PasswordEncoder
+}
+package "org.example.service.dto" {
+ class CheckoutSummary <<record>>
+ class PaymentRequest <<record>>
+ class ManagerOrderView <<record>>
+}
+package "org.example.model" {
+ class User
+ class Address
+ class AddressDetails <<Value Object>>
+ class Cart
+ class CartItem
+ class Product
+ class Review
+ class Category
+ class Order
+ class OrderItem <<Value Object>>
+ class Payment
+ class PaymentResult <<Value Object>>
+ class Money <<Value Object>>
+ class StockChangeLog
+ enum OrderStatus
+ enum PaymentStatus
+}
+
+CliApplication --> CheckoutCli
+CheckoutCli --> OrderService
+CheckoutCli --> PaymentService
+CheckoutCli --> AddressService
+CheckoutCli --> SessionContext
+CheckoutCli --> ConsoleIO
+CheckoutCli --> ConsoleFormatter
+OrderService --> UserService
+OrderService --> CartService
+OrderService --> AddressService
+OrderService ..> CheckoutSummary
+OrderService ..> ManagerOrderView
+PaymentService --> OrderService
+PaymentService --> StockService
+PaymentService --> PaymentGateway
+PaymentService ..> PaymentRequest
+SimulatedPaymentGateway ..|> PaymentGateway
+Sha256PasswordEncoder ..|> PasswordEncoder
+StockService --> ProductService
+StockService --> UserService
+CartService --> UserService
+CartService --> ProductService
+ProductService --> CategoryService
+ProductService --> UserService
+User "1" o-- "0..*" Address
+Address *-- AddressDetails
+Cart *-- "0..*" CartItem
+CartItem --> Product
+Product --> Category
+Product *-- "0..*" Review
+Order --> User : customer
+Order *-- "1..*" OrderItem
+Order *-- "0..*" Payment
+OrderItem ..> Money
+Payment --> Money
+PaymentResult --> Money
+StockChangeLog --> Product
+Order --> OrderStatus
+Payment --> PaymentStatus
+note right of OrderService
+  Owns in-memory Map<String, Order>
+  Creates orders and clears cart after placement
+end note
+note right of PaymentService
+  Owns in-memory payment map
+  Calls gateway; on success marks order paid
+  and asks StockService to reduce stock
+end note
+note bottom of ProductService
+  Product, user, cart and stock state are
+  held in in-memory Map/List fields in services.
+  There is no repository or database layer.
+end note
+@enduml
