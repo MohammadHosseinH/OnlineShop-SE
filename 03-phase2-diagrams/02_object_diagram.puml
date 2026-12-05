@@ -1,0 +1,97 @@
+@startuml
+title Online Shop - Object Diagram (snapshot after a successful checkout and payment)
+skinparam objectAttributeIconSize 0
+
+object "customer01 : User" as customer {
+  id = "U-101"
+  fullName = "Sara Ahmadi"
+  role = CUSTOMER
+  active = true
+}
+object "address01 : Address" as address {
+  id = "A-12"
+  title = "Home"
+  defaultAddress = true
+}
+object "addressDetails01 : AddressDetails" as addressDetails {
+  recipientName = "Sara Ahmadi"
+  country = "Iran"
+  city = "Tehran"
+  street = "Example St."
+}
+object "cart01 : Cart" as cart {
+  items = []
+}
+object "product01 : Product" as product {
+  id = "P-501"
+  name = "Keyboard"
+  stockQuantity = 8
+  salesCount = 1
+  active = true
+}
+object "order01 : Order" as order {
+  id = "O-9001"
+  status = PAID
+  totalAmount = 2000000.00
+}
+object "orderItem01 : OrderItem" as orderItem {
+  productId = "P-501"
+  productName = "Keyboard"
+  unitPrice = 2000000.00
+  quantity = 1
+}
+object "payment01 : Payment" as payment {
+  orderId = "O-9001"
+  amount = 2000000.00
+  status = SUCCESSFUL
+  transactionId = "TX-AB12CD34"
+}
+object "stockLog01 : StockChangeLog" as stockLog {
+  changedBy = "SYSTEM"
+  previousLevel = 9
+  delta = -1
+  newLevel = 8
+  reason = ORDER_PAYMENT
+}
+
+object "cartRepository : InMemoryCartRepository" as cartRepo
+object "orderRepository : InMemoryOrderRepository" as orderRepo
+object "paymentRepository : InMemoryPaymentRepository" as paymentRepo
+object "stockLogRepository : InMemoryStockChangeLogRepository" as stockLogRepo
+object "stockService : StockService" as stockService
+object "paymentService : PaymentService" as paymentService
+
+customer -- address : owns
+address *-- addressDetails : details
+cart --> customer : owner
+customer -- order : places
+order *-- orderItem : contains snapshot
+order *-- payment : payment attempts
+order --> addressDetails : shippingAddress
+orderItem ..> product : productId snapshot
+stockLog --> product : records stock change
+
+cartRepo --> cart : stores
+orderRepo --> order : stores
+paymentRepo --> payment : stores
+stockLogRepo --> stockLog : stores
+paymentService --> stockService : stockAvailabilityChecker
+paymentService --> stockService : orderPaidListeners[0]
+stockService --> stockLogRepo : saves logs
+
+note bottom of cart
+  Snapshot after placeOrder():
+  CheckoutService has cleared the cart.
+end note
+note bottom of order
+  Illustrative values (real ids are UUIDs).
+  Entities are held by repository objects,
+  not by the services.
+end note
+note right of paymentService
+  Successful path: PaymentService marks the
+  Payment successful and the Order PAID, then
+  notifies its OrderPaidListeners. StockService
+  reduces stock and saves a StockChangeLog.
+end note
+@enduml

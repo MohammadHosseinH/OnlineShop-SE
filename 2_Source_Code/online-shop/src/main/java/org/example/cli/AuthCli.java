@@ -3,6 +3,8 @@ package org.example.cli;
 import org.example.model.LoginSession;
 import org.example.model.PasswordResetToken;
 import org.example.service.AuthService;
+import org.example.service.PasswordRecoveryService;
+import org.example.service.RegistrationService;
 import org.example.service.dto.RegistrationRequest;
 
 /**
@@ -11,12 +13,17 @@ import org.example.service.dto.RegistrationRequest;
 public class AuthCli {
 
     private final ConsoleIO io;
+    private final RegistrationService registrationService;
     private final AuthService authService;
+    private final PasswordRecoveryService passwordRecoveryService;
     private final SessionContext sessionContext;
 
-    public AuthCli(ConsoleIO io, AuthService authService, SessionContext sessionContext) {
+    public AuthCli(ConsoleIO io, RegistrationService registrationService, AuthService authService,
+                   PasswordRecoveryService passwordRecoveryService, SessionContext sessionContext) {
         this.io = io;
+        this.registrationService = registrationService;
         this.authService = authService;
+        this.passwordRecoveryService = passwordRecoveryService;
         this.sessionContext = sessionContext;
     }
 
@@ -27,7 +34,7 @@ public class AuthCli {
         String email = io.readLine("E-mail (optional)");
         String phone = io.readLine("Phone number (optional)");
         String password = io.readLine("Password (min 8 characters)");
-        authService.register(new RegistrationRequest(fullName, email, phone, password));
+        registrationService.register(new RegistrationRequest(fullName, email, phone, password));
         io.printSuccess("Account created. You can now log in.");
     }
 
@@ -49,12 +56,12 @@ public class AuthCli {
     public void recoverPassword() {
         io.printHeader("Password recovery");
         String identifier = io.readLine("E-mail or phone number of your account");
-        PasswordResetToken token = authService.requestPasswordReset(identifier);
+        PasswordResetToken token = passwordRecoveryService.requestPasswordReset(identifier);
         io.printLine("A reset link was 'sent' (simulated): https://online-shop.example/reset?token="
                 + token.getToken());
         String enteredToken = io.readLine("Paste the token from the link");
         String newPassword = io.readLine("New password (min 8 characters)");
-        authService.resetPassword(enteredToken, newPassword);
+        passwordRecoveryService.resetPassword(enteredToken, newPassword);
         io.printSuccess("Password changed. You can now log in with the new password.");
     }
 

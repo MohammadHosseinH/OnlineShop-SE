@@ -1,0 +1,52 @@
+@startuml
+title Component Diagram - Online Shop (Phase 2, after SOLID refactoring)
+skinparam componentStyle uml2
+left to right direction
+actor Customer
+actor Manager
+
+component "Application Bootstrap\n(Main, SampleDataLoader)" as BOOT
+component "CLI Presentation\n(org.example.cli)\nfeature screens, formatters" as CLI
+component "Menus\n(org.example.cli.menu)\nRoleMenu, Menu, MenuOption" as MENU
+component "Service Layer\n(org.example.service)" as SERVICES
+component "DTO Package\n(org.example.service.dto)" as DTO
+component "Service Ports\nAccessGuard, PasswordPolicy,\nPasswordEncoder, PaymentGateway,\nStockAvailabilityChecker, OrderPaidListener" as PORTS
+component "Port Implementations\nRoleBasedAccessGuard,\nMinimumLengthPasswordPolicy,\nSha256PasswordEncoder,\nSimulatedPaymentGateway, StockService" as ADAPTERS
+component "Repository Interfaces\n(org.example.repository)" as REPO
+component "In-memory Repositories\n(org.example.repository.inmemory)" as INMEM
+component "Domain Model\n(org.example.model)" as MODEL
+component "Product Filter Criteria\n(org.example.model.filter)" as FILTER
+component "Domain Exceptions\n(org.example.model.exception)" as EXC
+
+Customer --> CLI
+Manager --> CLI
+BOOT ..> CLI : constructs and wires
+BOOT ..> MENU : registers role menus
+BOOT ..> SERVICES : constructs services
+BOOT ..> ADAPTERS : selects implementations
+BOOT ..> INMEM : selects implementations
+MENU --> CLI : menu options call screens
+CLI --> MENU : CliApplication shows RoleMenu
+CLI --> SERVICES : invokes use cases
+CLI --> DTO : request / response data
+SERVICES --> PORTS : depends on abstractions
+ADAPTERS ..|> PORTS : realizes
+SERVICES --> REPO : depends on abstractions
+INMEM ..|> REPO : realizes
+SERVICES --> MODEL : domain operations
+SERVICES --> DTO : creates / consumes DTOs
+REPO --> MODEL : stores entities
+MODEL --> FILTER : ProductFilter uses criteria
+SERVICES ..> EXC : throws domain exceptions
+CLI ..> EXC : catches and displays
+
+note bottom of REPO
+  Services no longer own Map/List fields.
+  They depend on repository interfaces (DIP);
+  in-memory implementations are chosen only in Main.
+end note
+note right of MODEL
+  Domain model has no dependency
+  on CLI, service or repository packages.
+end note
+@enduml

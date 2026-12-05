@@ -9,6 +9,7 @@ import org.example.model.Rating;
 import org.example.model.Review;
 import org.example.model.User;
 import org.example.model.exception.BusinessRuleException;
+import org.example.repository.ProductRepository;
 import org.example.service.dto.ReviewRequest;
 
 /**
@@ -16,20 +17,20 @@ import org.example.service.dto.ReviewRequest;
  */
 public class ReviewService {
 
-    private final ProductService productService;
+    private final ProductRepository productRepository;
     private final OrderService orderService;
-    private final UserService userService;
+    private final AccessGuard accessGuard;
 
-    public ReviewService(ProductService productService, OrderService orderService,
-                         UserService userService) {
-        this.productService = productService;
+    public ReviewService(ProductRepository productRepository, OrderService orderService,
+                         AccessGuard accessGuard) {
+        this.productRepository = productRepository;
         this.orderService = orderService;
-        this.userService = userService;
+        this.accessGuard = accessGuard;
     }
 
     public Review submitReview(String customerId, String productId, ReviewRequest request) {
-        User customer = userService.requireCustomer(customerId);
-        Product product = productService.getById(productId);
+        User customer = accessGuard.requireCustomer(customerId);
+        Product product = productRepository.getById(productId);
         if (!orderService.hasCustomerPurchased(customerId, productId)) {
             throw new BusinessRuleException("Only customers who bought this product can review it");
         }
@@ -39,22 +40,22 @@ public class ReviewService {
     }
 
     public List<Review> getReviews(String productId) {
-        return productService.getById(productId).getReviews();
+        return productRepository.getById(productId).getReviews();
     }
 
     public double getAverageRating(String productId) {
-        return productService.getById(productId).getAverageRating();
+        return productRepository.getById(productId).getAverageRating();
     }
 
     /** Products the customer bought (paid orders) and may therefore review. */
     public List<Product> getReviewableProducts(String customerId) {
-        userService.requireCustomer(customerId);
+        accessGuard.requireCustomer(customerId);
         return orderService.getCustomerOrders(customerId).stream()
                 .filter(Order::isPaid)
                 .flatMap(order -> order.getItems().stream())
                 .map(OrderItem::getProductId)
                 .distinct()
-                .map(productService::getById)
+                .map(productRepository::getById)
                 .toList();
     }
 }

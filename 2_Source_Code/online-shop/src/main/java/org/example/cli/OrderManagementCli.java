@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.example.model.OrderStatus;
-import org.example.service.OrderService;
+import org.example.service.OrderManagementService;
 import org.example.service.dto.ManagerOrderView;
 
 /**
@@ -14,21 +14,21 @@ import org.example.service.dto.ManagerOrderView;
 public class OrderManagementCli {
 
     private final ConsoleIO io;
-    private final OrderService orderService;
-    private final ConsoleFormatter formatter;
+    private final OrderManagementService orderManagementService;
+    private final OrderFormatter formatter;
     private final SessionContext sessionContext;
 
-    public OrderManagementCli(ConsoleIO io, OrderService orderService, ConsoleFormatter formatter,
+    public OrderManagementCli(ConsoleIO io, OrderManagementService orderManagementService, OrderFormatter formatter,
                               SessionContext sessionContext) {
         this.io = io;
-        this.orderService = orderService;
+        this.orderManagementService = orderManagementService;
         this.formatter = formatter;
         this.sessionContext = sessionContext;
     }
 
     public void showAllOrders() {
         io.printHeader("All orders");
-        List<ManagerOrderView> orders = orderService.getAllOrders(sessionContext.getCurrentUserId());
+        List<ManagerOrderView> orders = orderManagementService.getAllOrders(sessionContext.getCurrentUserId());
         printRows(orders);
     }
 
@@ -37,14 +37,14 @@ public class OrderManagementCli {
         Optional<OrderStatus> status = io.chooseFrom("Which status?", Arrays.asList(OrderStatus.values()),
                 OrderStatus::name);
         if (status.isPresent()) {
-            printRows(orderService.filterOrdersByStatus(sessionContext.getCurrentUserId(), status.get()));
+            printRows(orderManagementService.filterOrdersByStatus(sessionContext.getCurrentUserId(), status.get()));
         }
     }
 
     public void showOrderDetails() {
         io.printHeader("Order details");
         Optional<ManagerOrderView> chosen = io.chooseFrom("Which order?",
-                orderService.getAllOrders(sessionContext.getCurrentUserId()), this::formatRow);
+                orderManagementService.getAllOrders(sessionContext.getCurrentUserId()), formatter::formatManagerOrderRow);
         chosen.ifPresent(view -> io.printLine(formatter.formatManagerOrder(view)));
     }
 
@@ -52,11 +52,6 @@ public class OrderManagementCli {
         if (orders.isEmpty()) {
             io.printLine("No orders found.");
         }
-        orders.forEach(view -> io.printLine("  " + formatRow(view)));
-    }
-
-    private String formatRow(ManagerOrderView view) {
-        return String.format("#%s  %-16s %s  %s", formatter.shortId(view.orderId()), view.status(),
-                formatter.formatMoney(view.totalAmount()), view.customerName());
+        orders.forEach(view -> io.printLine("  " + formatter.formatManagerOrderRow(view)));
     }
 }

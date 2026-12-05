@@ -1,0 +1,284 @@
+@startuml
+title Online Shop - Class Diagram Overview (Phase 2, after SOLID refactoring)
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "org.example.cli" {
+  class CliApplication
+  class ApplicationLifecycle
+  class SessionContext
+  class ConsoleIO
+  class CheckoutCli
+  class OrderCli
+  class PaymentCli
+  class ConsoleFormatter
+  class OrderFormatter
+  class UserFormatter
+  class ProductFormatter
+  class CartFormatter
+  class StockFormatter
+}
+
+package "org.example.cli.menu" {
+  interface RoleMenu
+  class GuestMenu
+  class CustomerMenu
+  class ManagerMenu
+  class Menu
+  class MenuOption <<record>>
+}
+
+package "org.example.service" {
+  interface AccessGuard
+  class RoleBasedAccessGuard
+  class ContactDetailsValidator
+  interface PasswordPolicy
+  class MinimumLengthPasswordPolicy
+  interface PasswordEncoder
+  class Sha256PasswordEncoder
+  class RegistrationService
+  class AuthService
+  class PasswordRecoveryService
+  class ProfileService
+  class AddressService
+  class CategoryService
+  class CatalogService
+  class ProductManagementService
+  class CartService
+  class CheckoutService
+  class OrderService
+  class OrderManagementService
+  class ReviewService
+  class PaymentService
+  interface PaymentGateway
+  class SimulatedPaymentGateway
+  interface StockAvailabilityChecker
+  interface OrderPaidListener
+  class StockService
+}
+
+package "org.example.service.dto" {
+  class CheckoutSummary <<record>>
+  class PaymentRequest <<record>>
+  class ManagerOrderView <<record>>
+  class ProductRequest <<record>>
+}
+
+package "org.example.repository" {
+  interface "Repository<T>" as Repository
+  interface UserRepository
+  interface CategoryRepository
+  interface ProductRepository
+  interface CartRepository
+  interface OrderRepository
+  interface PaymentRepository
+  interface StockChangeLogRepository
+  interface LoginSessionRepository
+  interface PasswordResetTokenRepository
+}
+
+package "org.example.repository.inmemory" {
+  abstract class "InMemoryRepository<T>" as InMemoryRepository
+  class InMemoryUserRepository
+  class InMemoryCategoryRepository
+  class InMemoryProductRepository
+  class InMemoryCartRepository
+  class InMemoryOrderRepository
+  class InMemoryPaymentRepository
+  class InMemoryStockChangeLogRepository
+  class InMemoryLoginSessionRepository
+  class InMemoryPasswordResetTokenRepository
+}
+
+package "org.example.model" {
+  class User
+  class Address
+  class AddressDetails <<Value Object>>
+  class Cart
+  class CartItem
+  class Product
+  class Review
+  class Category
+  class Order
+  class OrderItem <<Value Object>>
+  class Payment
+  class PaymentResult <<Value Object>>
+  class Money <<Value Object>>
+  class StockChangeLog
+  class ProductFilter
+  enum OrderStatus
+  enum PaymentStatus
+}
+
+package "org.example.model.filter" {
+  interface ProductCriterion
+  class CategoryCriterion
+  class PriceRangeCriterion
+  class BrandCriterion
+  class MinimumRatingCriterion
+  class InStockCriterion
+}
+
+' ---------- CLI and menus ----------
+CliApplication --> ConsoleIO
+CliApplication --> SessionContext
+CliApplication --> ApplicationLifecycle
+CliApplication --> "1..*" RoleMenu
+GuestMenu ..|> RoleMenu
+CustomerMenu ..|> RoleMenu
+ManagerMenu ..|> RoleMenu
+RoleMenu ..> Menu
+Menu *-- "1..*" MenuOption
+GuestMenu ..> ApplicationLifecycle : Exit stops
+CustomerMenu ..> CheckoutCli
+CustomerMenu ..> OrderCli
+CheckoutCli --> CheckoutService
+CheckoutCli --> AddressService
+CheckoutCli --> PaymentCli
+CheckoutCli --> OrderFormatter
+CheckoutCli --> UserFormatter
+OrderCli --> OrderService
+OrderCli --> PaymentCli
+OrderCli --> OrderFormatter
+PaymentCli --> PaymentService
+OrderFormatter --> ConsoleFormatter
+UserFormatter --> ConsoleFormatter
+ProductFormatter --> ConsoleFormatter
+CartFormatter --> ConsoleFormatter
+StockFormatter --> ConsoleFormatter
+
+' ---------- services ----------
+RoleBasedAccessGuard ..|> AccessGuard
+RoleBasedAccessGuard --> UserRepository
+MinimumLengthPasswordPolicy ..|> PasswordPolicy
+Sha256PasswordEncoder ..|> PasswordEncoder
+SimulatedPaymentGateway ..|> PaymentGateway
+StockService ..|> StockAvailabilityChecker
+StockService ..|> OrderPaidListener
+
+RegistrationService --> UserRepository
+RegistrationService --> ContactDetailsValidator
+RegistrationService --> PasswordPolicy
+RegistrationService --> PasswordEncoder
+AuthService --> UserRepository
+AuthService --> PasswordEncoder
+AuthService --> LoginSessionRepository
+PasswordRecoveryService --> UserRepository
+PasswordRecoveryService --> PasswordResetTokenRepository
+PasswordRecoveryService --> PasswordPolicy
+PasswordRecoveryService --> PasswordEncoder
+ProfileService --> UserRepository
+ProfileService --> ContactDetailsValidator
+ContactDetailsValidator --> UserRepository
+
+AddressService --> AccessGuard
+CategoryService --> CategoryRepository
+CatalogService --> ProductRepository
+CatalogService --> CategoryService
+CatalogService ..> ProductFilter
+ProductManagementService --> ProductRepository
+ProductManagementService --> CategoryService
+ProductManagementService --> AccessGuard
+ProductManagementService ..> ProductRequest
+CartService --> CartRepository
+CartService --> ProductRepository
+CartService --> AccessGuard
+CheckoutService --> OrderRepository
+CheckoutService --> AccessGuard
+CheckoutService --> CartService
+CheckoutService --> AddressService
+CheckoutService ..> CheckoutSummary
+OrderService --> OrderRepository
+OrderService --> AccessGuard
+OrderManagementService --> OrderRepository
+OrderManagementService --> AccessGuard
+OrderManagementService ..> ManagerOrderView
+ReviewService --> ProductRepository
+ReviewService --> OrderService
+ReviewService --> AccessGuard
+PaymentService --> PaymentRepository
+PaymentService --> OrderService
+PaymentService --> StockAvailabilityChecker
+PaymentService --> PaymentGateway
+PaymentService --> "0..*" OrderPaidListener
+PaymentService ..> PaymentRequest
+StockService --> StockChangeLogRepository
+StockService --> ProductRepository
+StockService --> AccessGuard
+
+' ---------- repositories ----------
+Repository <|-- UserRepository
+Repository <|-- CategoryRepository
+Repository <|-- ProductRepository
+Repository <|-- CartRepository
+Repository <|-- OrderRepository
+Repository <|-- PaymentRepository
+Repository <|-- StockChangeLogRepository
+Repository <|-- LoginSessionRepository
+Repository <|-- PasswordResetTokenRepository
+InMemoryRepository ..|> Repository
+InMemoryRepository <|-- InMemoryUserRepository
+InMemoryRepository <|-- InMemoryCategoryRepository
+InMemoryRepository <|-- InMemoryProductRepository
+InMemoryRepository <|-- InMemoryCartRepository
+InMemoryRepository <|-- InMemoryOrderRepository
+InMemoryRepository <|-- InMemoryPaymentRepository
+InMemoryRepository <|-- InMemoryStockChangeLogRepository
+InMemoryRepository <|-- InMemoryLoginSessionRepository
+InMemoryRepository <|-- InMemoryPasswordResetTokenRepository
+InMemoryUserRepository ..|> UserRepository
+InMemoryCategoryRepository ..|> CategoryRepository
+InMemoryProductRepository ..|> ProductRepository
+InMemoryCartRepository ..|> CartRepository
+InMemoryOrderRepository ..|> OrderRepository
+InMemoryPaymentRepository ..|> PaymentRepository
+InMemoryStockChangeLogRepository ..|> StockChangeLogRepository
+InMemoryLoginSessionRepository ..|> LoginSessionRepository
+InMemoryPasswordResetTokenRepository ..|> PasswordResetTokenRepository
+
+' ---------- domain model ----------
+User "1" o-- "0..*" Address
+Address *-- AddressDetails
+Cart --> User : owner
+Cart *-- "0..*" CartItem
+CartItem --> Product
+Product --> Category
+Product *-- "0..*" Review
+Review --> User : author
+Order --> User : customer
+Order *-- "1..*" OrderItem
+Order --> AddressDetails : shippingAddress
+Order *-- "0..*" Payment
+Order --> OrderStatus
+Payment --> PaymentStatus
+OrderItem ..> Money
+Payment --> Money
+PaymentResult --> Money
+StockChangeLog --> Product
+ProductFilter o-- "0..*" ProductCriterion
+CategoryCriterion ..|> ProductCriterion
+PriceRangeCriterion ..|> ProductCriterion
+BrandCriterion ..|> ProductCriterion
+MinimumRatingCriterion ..|> ProductCriterion
+InStockCriterion ..|> ProductCriterion
+
+note right of PaymentService
+  Depends only on abstractions (DIP):
+  StockAvailabilityChecker before payment,
+  OrderPaidListener list after success (OCP).
+  StockService is registered as both in Main.
+end note
+note bottom of InMemoryRepository
+  Keeps entities in a LinkedHashMap.
+  Services never see this class; they use
+  the repository interfaces (DIP).
+end note
+note right of CustomerMenu
+  CustomerMenu also uses AuthCli, CatalogCli,
+  CartCli, ReviewCli and ProfileCli.
+  ManagerMenu uses ProductManagementCli,
+  StockManagementCli, OrderManagementCli.
+  Only the checkout path is drawn here.
+end note
+@enduml

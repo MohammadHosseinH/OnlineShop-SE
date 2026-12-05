@@ -15,10 +15,10 @@ public class ReviewCli {
 
     private final ConsoleIO io;
     private final ReviewService reviewService;
-    private final ConsoleFormatter formatter;
+    private final ProductFormatter formatter;
     private final SessionContext sessionContext;
 
-    public ReviewCli(ConsoleIO io, ReviewService reviewService, ConsoleFormatter formatter,
+    public ReviewCli(ConsoleIO io, ReviewService reviewService, ProductFormatter formatter,
                      SessionContext sessionContext) {
         this.io = io;
         this.reviewService = reviewService;

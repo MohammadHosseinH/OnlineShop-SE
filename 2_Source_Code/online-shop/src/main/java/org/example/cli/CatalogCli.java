@@ -11,8 +11,8 @@ import org.example.model.Product;
 import org.example.model.ProductFilter;
 import org.example.model.Review;
 import org.example.model.SortOption;
+import org.example.service.CatalogService;
 import org.example.service.CategoryService;
-import org.example.service.ProductService;
 import org.example.service.ReviewService;
 
 /**
@@ -21,15 +21,15 @@ import org.example.service.ReviewService;
 public class CatalogCli {
 
     private final ConsoleIO io;
-    private final ProductService productService;
+    private final CatalogService catalogService;
     private final CategoryService categoryService;
     private final ReviewService reviewService;
-    private final ConsoleFormatter formatter;
+    private final ProductFormatter formatter;
 
-    public CatalogCli(ConsoleIO io, ProductService productService, CategoryService categoryService,
-                      ReviewService reviewService, ConsoleFormatter formatter) {
+    public CatalogCli(ConsoleIO io, CatalogService catalogService, CategoryService categoryService,
+                      ReviewService reviewService, ProductFormatter formatter) {
         this.io = io;
-        this.productService = productService;
+        this.catalogService = catalogService;
         this.categoryService = categoryService;
         this.reviewService = reviewService;
         this.formatter = formatter;
@@ -37,11 +37,11 @@ public class CatalogCli {
 
     public void browseProducts() {
         io.printHeader("Products");
-        listAndInspect(productService.getActiveProducts());
+        listAndInspect(catalogService.getActiveProducts());
     }
 
     public void showProductDetails(String productId) {
-        Product product = productService.getProductDetails(productId);
+        Product product = catalogService.getProductDetails(productId);
         io.printHeader(product.getName());
         io.printLine(formatter.formatProductDetails(product));
         List<Review> reviews = reviewService.getReviews(productId);
@@ -52,7 +52,7 @@ public class CatalogCli {
     public void searchProducts() {
         io.printHeader("Search products");
         String phrase = io.readLine("Search phrase (max 100 characters)");
-        List<Product> results = productService.searchProducts(phrase);
+        List<Product> results = catalogService.searchProducts(phrase);
         io.printLine(results.size() + " product(s) found.");
         listAndInspect(results);
     }
@@ -61,7 +61,7 @@ public class CatalogCli {
         io.printHeader("Filter and sort products");
         ProductFilter filter = readFilter();
         SortOption sortOption = readSortOption();
-        List<Product> results = productService.filterAndSort(filter, sortOption);
+        List<Product> results = catalogService.filterAndSort(filter, sortOption);
         io.printLine(results.size() + " product(s) match.");
         listAndInspect(results);
     }
@@ -71,7 +71,7 @@ public class CatalogCli {
         Optional<Category> category = io.chooseFrom("Choose a category",
                 categoryService.getActiveCategories(), Category::getName);
         if (category.isPresent()) {
-            listAndInspect(productService.getProductsByCategory(category.get().getId()));
+            listAndInspect(catalogService.getProductsByCategory(category.get().getId()));
         }
     }
 
