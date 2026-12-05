@@ -1,0 +1,77 @@
+@startuml
+ title Online Shop - Object Diagram (successful checkout snapshot)
+skinparam objectAttributeIconSize 0
+object "customer01 : User" as customer {
+  id = "U-101"
+  fullName = "Sara Ahmadi"
+  role = CUSTOMER
+  active = true
+}
+object "address01 : Address" as address {
+  id = "A-12"
+  title = "Home"
+  defaultAddress = true
+}
+object "addressDetails01 : AddressDetails" as addressDetails {
+  recipientName = "Sara Ahmadi"
+  country = "Iran"
+  city = "Tehran"
+  street = "Example St."
+}
+object "cart01 : Cart" as cart {
+  items = []
+}
+object "product01 : Product" as product {
+  id = "P-501"
+  name = "Keyboard"
+  stockQuantity = 8
+  active = true
+}
+object "order01 : Order" as order {
+  id = "O-9001"
+  status = PAID
+  totalAmount = 2,000,000 IRR
+}
+object "orderItem01 : OrderItem" as orderItem {
+  productId = "P-501"
+  productName = "Keyboard"
+  unitPrice = 2,000,000 IRR
+  quantity = 1
+}
+object "payment01 : Payment" as payment {
+  orderId = "O-9001"
+  amount = 2,000,000 IRR
+  status = SUCCESSFUL
+  transactionId = "TX-AB12CD34"
+}
+object "stockLog01 : StockChangeLog" as stockLog {
+  changedBy = "SYSTEM"
+  previousLevel = 9
+  delta = -1
+  newLevel = 8
+  reason = ORDER_PAYMENT
+}
+customer -- address : owns
+address *-- addressDetails : details
+customer -- cart : owns cart in CartService
+cart ..> product : was populated from
+customer -- order : places
+order *-- orderItem : contains snapshot
+order *-- payment : payment attempts
+orderItem ..> product : productId snapshot
+stockLog --> product : records stock change
+note bottom of cart
+  Snapshot is after placeOrder():
+  OrderService has cleared the cart.
+end note
+note bottom of order
+  Illustrative instance values only.
+  The class links and state transitions
+  follow the Phase 1 implementation.
+end note
+note right of payment
+  Successful path:
+  PaymentService marks Payment successful,
+  marks Order as PAID and reduces stock.
+end note
+@enduml

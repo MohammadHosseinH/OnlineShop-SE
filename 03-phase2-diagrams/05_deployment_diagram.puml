@@ -1,0 +1,30 @@
+@startuml
+ title Deployment Diagram - Online Shop (Phase 1 implementation)
+left to right direction
+node "User Workstation" as workstation {
+  artifact "Terminal / Console" as terminal
+}
+node "Java Runtime Environment\nJava 17 JVM" as jvm {
+  artifact "online-shop application\n(org.example.Main)" as app
+  artifact "CLI classes\n(org.example.cli)" as cli
+  artifact "Service classes\n(org.example.service)" as services
+  artifact "Domain classes\n(org.example.model)" as model
+  artifact "DTO classes\n(org.example.service.dto)" as dto
+  artifact "SimulatedPaymentGateway\n(in-process adapter)" as gateway
+  database "In-memory state\nMaps and Lists\nowned by services" as memory
+}
+terminal <--> app : standard input / output
+app ..> cli : starts
+app ..> services : wires
+app ..> model : loads domain classes
+services ..> dto : exchanges objects
+services ..> model : manipulates objects
+services ..> gateway : in-process call
+services --> memory : stores runtime state
+note bottom of jvm
+  The provided source code is a single-process
+  command-line application. No web server,
+  remote database, container or network payment
+  provider is implemented in Phase 1.
+end note
+@enduml
