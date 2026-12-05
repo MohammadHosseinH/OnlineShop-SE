@@ -1,0 +1,72 @@
+@startuml
+ title Sequence Diagram (Bonus) - Successful / Failed Checkout Payment
+actor Customer
+participant CheckoutCli
+participant OrderService
+participant CartService
+participant AddressService
+participant PaymentService
+participant StockService
+participant PaymentGateway
+participant "Order" as Order
+participant "Payment" as Payment
+participant "Product" as Product
+
+Customer -> CheckoutCli : startCheckout()
+CheckoutCli -> AddressService : getAddresses(customerId)
+AddressService --> CheckoutCli : addresses
+Customer -> CheckoutCli : select address
+CheckoutCli -> OrderService : previewCheckout(customerId,addressId)
+OrderService -> CartService : getCart(customerId)
+CartService --> OrderService : Cart
+OrderService -> CartService : (cart validation via Cart)
+OrderService -> AddressService : getAddress(customerId,addressId)
+AddressService --> OrderService : Address
+OrderService --> CheckoutCli : CheckoutSummary
+CheckoutCli --> Customer : display summary / ask confirmation
+Customer -> CheckoutCli : confirm
+CheckoutCli -> OrderService : placeOrder(customerId,addressId)
+note over OrderService
+  placeOrder() calls previewCheckout() again
+  before constructing the Order.
+end note
+OrderService -> CartService : getCart(customerId)
+CartService --> OrderService : Cart
+OrderService -> AddressService : getAddress(customerId,addressId)
+AddressService --> OrderService : Address
+OrderService -> Order : new Order(customer, OrderItem snapshots, AddressDetails snapshot)
+OrderService -> CartService : clearCart(customerId)
+OrderService --> CheckoutCli : Order(PENDING_PAYMENT)
+CheckoutCli --> Customer : order placed / ask pay now
+Customer -> CheckoutCli : pay now
+CheckoutCli -> PaymentService : payOrder(customerId, orderId)
+PaymentService -> OrderService : getOrderDetails(customerId, orderId)
+OrderService --> PaymentService : Order
+PaymentService -> StockService : ensureStockAvailable(Order)
+StockService --> PaymentService : available
+PaymentService -> Payment : new Payment(orderId,totalAmount)
+PaymentService -> Order : addPayment(Payment)
+PaymentService -> PaymentGateway : process(PaymentRequest)
+PaymentGateway --> PaymentService : PaymentResult
+alt Gateway success AND amount matches
+  PaymentService -> Payment : markSuccessful(transactionId)
+  PaymentService -> Order : markAsPaid()
+  PaymentService -> StockService : reduceStockForOrder(Order)
+  loop each OrderItem
+    StockService -> Product : adjustStock(-quantity)
+    StockService -> Product : increaseSalesCount(quantity)
+    StockService -> StockService : append StockChangeLog
+  end
+  PaymentService --> CheckoutCli : successful Payment
+  CheckoutCli --> Customer : payment confirmed
+else Gateway declines OR amount mismatch
+  PaymentService -> Payment : markFailed(reason)
+  PaymentService -> Order : markPaymentFailed()
+  PaymentService --> CheckoutCli : failed Payment
+  CheckoutCli --> Customer : show failure and retry guidance
+end
+note over Order,Payment
+  A failed order can be paid again because canBePaid()
+  only rejects an order whose status is PAID.
+end note
+@enduml
