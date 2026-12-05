@@ -1,0 +1,85 @@
+@startuml
+ title Activity Diagram - Customer Checkout and Payment
+|Customer|
+start
+:Choose Checkout;
+|CheckoutCli|
+:Read current customer id;
+:Choose shipping address;
+if (Address selected?) then (yes)
+  |OrderService|
+  :previewCheckout(customerId, addressId);
+  :Get Cart from CartService;
+  if (Cart empty?) then (yes)
+    :Throw BusinessRuleException;
+    |CliApplication|
+    :Catch DomainException and print error;
+    stop
+  else (no)
+    :Validate cart items purchasable;
+    :Get selected Address;
+    :Build OrderItem snapshots;
+    :Return CheckoutSummary;
+  endif
+  |CheckoutCli|
+  :Display checkout summary;
+  |Customer|
+  if (Confirm placing order?) then (yes)
+    |OrderService|
+    :placeOrder(customerId, addressId);
+    :Create Order with status PENDING_PAYMENT;
+    :Store Order in in-memory Map;
+    :Clear customer cart;
+    |CheckoutCli|
+    :Display order placed;
+    |Customer|
+    if (Pay now?) then (yes)
+      |PaymentService|
+      :payOrder(customerId, orderId);
+      :Get and authorize customer order;
+      if (Order can be paid?) then (yes)
+        |StockService|
+        :ensureStockAvailable(order);
+        |PaymentService|
+        :Create pending Payment;
+        :Add Payment to Order and payment Map;
+        :Call PaymentGateway.process(request);
+        if (Gateway success and amount matches?) then (yes)
+          :Mark Payment SUCCESSFUL;
+          :Mark Order PAID;
+          |StockService|
+          :Reduce each Product stock;
+          :Increase sales count;
+          :Append StockChangeLog;
+          |CheckoutCli|
+          :Display payment confirmed;
+        else (no)
+          |PaymentService|
+          :Mark Payment FAILED;
+          :Mark Order PAYMENT_FAILED;
+          |CheckoutCli|
+          :Display failure and retry guidance;
+        endif
+      else (no)
+        :Throw BusinessRuleException;
+        |CliApplication|
+        :Catch DomainException and print error;
+      endif
+    else (no)
+      |CheckoutCli|
+      :Return with unpaid order;
+    endif
+  else (no)
+    |CheckoutCli|
+    :Display cancellation;
+    note right
+      Cart remains unchanged because
+      placeOrder() was not called.
+    end note
+  endif
+else (no)
+  |CheckoutCli|
+  :Return without creating an order;
+endif
+stop
+@enduml
