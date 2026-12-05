@@ -1,8 +1,5 @@
 package org.example.service;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import org.example.model.Email;
 import org.example.model.LoginSession;
 import org.example.model.PasswordResetToken;
@@ -12,6 +9,8 @@ import org.example.model.UserRole;
 import org.example.model.exception.AuthenticationException;
 import org.example.model.exception.ResourceNotFoundException;
 import org.example.model.exception.ValidationException;
+import org.example.repository.LoginSessionRepository;
+import org.example.repository.PasswordResetTokenRepository;
 import org.example.service.dto.RegistrationRequest;
 
 /**
@@ -23,12 +22,16 @@ public class AuthService {
 
     private final UserService userService;
     private final PasswordEncoder passwordEncoder;
-    private final Map<String, LoginSession> sessions = new HashMap<>();
-    private final Map<String, PasswordResetToken> resetTokens = new HashMap<>();
+    private final LoginSessionRepository sessionRepository;
+    private final PasswordResetTokenRepository resetTokenRepository;
 
-    public AuthService(UserService userService, PasswordEncoder passwordEncoder) {
+    public AuthService(UserService userService, PasswordEncoder passwordEncoder,
+                       LoginSessionRepository sessionRepository,
+                       PasswordResetTokenRepository resetTokenRepository) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
+        this.sessionRepository = sessionRepository;
+        this.resetTokenRepository = resetTokenRepository;
     }
 
     /** Registers a new customer account identified by e-mail and/or phone number. */
@@ -51,7 +54,7 @@ public class AuthService {
             throw new AuthenticationException("This account is deactivated");
         }
         LoginSession session = new LoginSession(user);
-        sessions.put(session.getId(), session);
+        sessionRepository.save(session);
         return session;
     }
 
@@ -63,26 +66,24 @@ public class AuthService {
         User user = userService.findByIdentifier(identifier)
                 .orElseThrow(() -> new ResourceNotFoundException("No account found for this e-mail/phone"));
         PasswordResetToken token = new PasswordResetToken(user);
-        resetTokens.put(token.getToken(), token);
+        resetTokenRepository.save(token);
         return token;
     }
 
     public void resetPassword(String token, String newPassword) {
-        PasswordResetToken resetToken = resetTokens.get(token);
-        if (resetToken == null || !resetToken.isUsable()) {
-            throw new AuthenticationException("The reset link is invalid, expired or already used");
-        }
+        PasswordResetToken resetToken = resetTokenRepository.findById(token)
+                .filter(PasswordResetToken::isUsable)
+                .orElseThrow(() -> new AuthenticationException(
+                        "The reset link is invalid, expired or already used"));
         validatePassword(newPassword);
         userService.changePassword(resetToken.getUser().getId(), passwordEncoder.encode(newPassword));
         resetToken.markUsed();
     }
 
     public LoginSession getActiveSession(String sessionId) {
-        LoginSession session = sessions.get(sessionId);
-        if (session == null || !session.isActive()) {
-            throw new AuthenticationException("You are not logged in");
-        }
-        return session;
+        return sessionRepository.findById(sessionId)
+                .filter(LoginSession::isActive)
+                .orElseThrow(() -> new AuthenticationException("You are not logged in"));
     }
 
     private void validatePassword(String password) {

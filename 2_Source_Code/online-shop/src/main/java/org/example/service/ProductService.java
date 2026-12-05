@@ -1,8 +1,6 @@
 package org.example.service;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.example.model.Category;
 import org.example.model.Money;
@@ -12,18 +10,22 @@ import org.example.model.ProductFilter;
 import org.example.model.SearchPhrase;
 import org.example.model.SortOption;
 import org.example.model.exception.ResourceNotFoundException;
+import org.example.repository.ProductRepository;
 import org.example.service.dto.ProductRequest;
 
 /**
- * Owns the in-memory product store: catalog browsing for everyone, product management for managers.
+ * Catalog browsing for everyone, product management for managers.
+ * Products are stored through the {@link ProductRepository} abstraction.
  */
 public class ProductService {
 
-    private final Map<String, Product> products = new LinkedHashMap<>();
+    private final ProductRepository productRepository;
     private final CategoryService categoryService;
     private final UserService userService;
 
-    public ProductService(CategoryService categoryService, UserService userService) {
+    public ProductService(ProductRepository productRepository, CategoryService categoryService,
+                          UserService userService) {
+        this.productRepository = productRepository;
         this.categoryService = categoryService;
         this.userService = userService;
     }
@@ -32,7 +34,7 @@ public class ProductService {
         userService.requireManager(managerId);
         Category category = categoryService.getActiveCategory(request.categoryId());
         Product product = new Product(toDetails(request), category, request.stockQuantity());
-        products.put(product.getId(), product);
+        productRepository.save(product);
         return product;
     }
 
@@ -52,11 +54,11 @@ public class ProductService {
 
     public List<Product> getAllProducts(String managerId) {
         userService.requireManager(managerId);
-        return List.copyOf(products.values());
+        return productRepository.findAll();
     }
 
     public List<Product> getActiveProducts() {
-        return products.values().stream().filter(Product::isActive).toList();
+        return productRepository.findAll().stream().filter(Product::isActive).toList();
     }
 
     /** Details of a product that customers are allowed to see. */
@@ -91,11 +93,7 @@ public class ProductService {
     }
 
     public Product getById(String productId) {
-        Product product = products.get(productId);
-        if (product == null) {
-            throw new ResourceNotFoundException("Product not found");
-        }
-        return product;
+        return productRepository.getById(productId);
     }
 
     private ProductDetails toDetails(ProductRequest request) {

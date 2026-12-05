@@ -14,6 +14,15 @@ import org.example.cli.ProfileCli;
 import org.example.cli.ReviewCli;
 import org.example.cli.SessionContext;
 import org.example.cli.StockManagementCli;
+import org.example.repository.inmemory.InMemoryCartRepository;
+import org.example.repository.inmemory.InMemoryCategoryRepository;
+import org.example.repository.inmemory.InMemoryLoginSessionRepository;
+import org.example.repository.inmemory.InMemoryOrderRepository;
+import org.example.repository.inmemory.InMemoryPasswordResetTokenRepository;
+import org.example.repository.inmemory.InMemoryPaymentRepository;
+import org.example.repository.inmemory.InMemoryProductRepository;
+import org.example.repository.inmemory.InMemoryStockChangeLogRepository;
+import org.example.repository.inmemory.InMemoryUserRepository;
 import org.example.service.AddressService;
 import org.example.service.AuthService;
 import org.example.service.CartService;
@@ -45,15 +54,20 @@ public final class Main {
         PasswordEncoder passwordEncoder = new Sha256PasswordEncoder();
         PaymentGateway paymentGateway = new SimulatedPaymentGateway();
 
-        UserService userService = new UserService();
-        AuthService authService = new AuthService(userService, passwordEncoder);
+        UserService userService = new UserService(new InMemoryUserRepository());
+        AuthService authService = new AuthService(userService, passwordEncoder,
+                new InMemoryLoginSessionRepository(), new InMemoryPasswordResetTokenRepository());
         AddressService addressService = new AddressService(userService);
-        CategoryService categoryService = new CategoryService();
-        ProductService productService = new ProductService(categoryService, userService);
-        StockService stockService = new StockService(productService, userService);
-        CartService cartService = new CartService(userService, productService);
-        OrderService orderService = new OrderService(userService, cartService, addressService);
-        PaymentService paymentService = new PaymentService(orderService, stockService, paymentGateway);
+        CategoryService categoryService = new CategoryService(new InMemoryCategoryRepository());
+        ProductService productService = new ProductService(new InMemoryProductRepository(),
+                categoryService, userService);
+        StockService stockService = new StockService(new InMemoryStockChangeLogRepository(),
+                productService, userService);
+        CartService cartService = new CartService(new InMemoryCartRepository(), userService, productService);
+        OrderService orderService = new OrderService(new InMemoryOrderRepository(), userService,
+                cartService, addressService);
+        PaymentService paymentService = new PaymentService(new InMemoryPaymentRepository(), orderService,
+                stockService, paymentGateway);
         ReviewService reviewService = new ReviewService(productService, orderService, userService);
 
         new SampleDataLoader(userService, categoryService, productService, passwordEncoder).loadSampleData();

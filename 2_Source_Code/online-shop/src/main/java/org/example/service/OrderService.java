@@ -1,9 +1,7 @@
 package org.example.service;
 
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.example.model.Address;
 import org.example.model.Cart;
@@ -15,23 +13,26 @@ import org.example.model.PaymentStatus;
 import org.example.model.User;
 import org.example.model.exception.AccessDeniedException;
 import org.example.model.exception.BusinessRuleException;
-import org.example.model.exception.ResourceNotFoundException;
+import org.example.repository.OrderRepository;
 import org.example.service.dto.CheckoutSummary;
 import org.example.service.dto.ManagerOrderView;
 
 /**
- * Owns the in-memory order store: checkout, order history and order management.
+ * Checkout, order history and order management.
+ * Orders are stored through the {@link OrderRepository} abstraction.
  */
 public class OrderService {
 
     private static final String NO_PAYMENT_REFERENCE = "-";
 
-    private final Map<String, Order> orders = new LinkedHashMap<>();
+    private final OrderRepository orderRepository;
     private final UserService userService;
     private final CartService cartService;
     private final AddressService addressService;
 
-    public OrderService(UserService userService, CartService cartService, AddressService addressService) {
+    public OrderService(OrderRepository orderRepository, UserService userService,
+                        CartService cartService, AddressService addressService) {
+        this.orderRepository = orderRepository;
         this.userService = userService;
         this.cartService = cartService;
         this.addressService = addressService;
@@ -52,14 +53,14 @@ public class OrderService {
         User customer = userService.requireCustomer(customerId);
         CheckoutSummary summary = previewCheckout(customerId, addressId);
         Order order = new Order(customer, summary.items(), summary.shippingAddress());
-        orders.put(order.getId(), order);
+        orderRepository.save(order);
         cartService.clearCart(customerId);
         return order;
     }
 
     public List<Order> getCustomerOrders(String customerId) {
         userService.requireCustomer(customerId);
-        return orders.values().stream()
+        return orderRepository.findAll().stream()
                 .filter(order -> order.isOwnedBy(customerId))
                 .sorted(Comparator.comparing(Order::getCreatedAt).reversed())
                 .toList();
@@ -76,12 +77,12 @@ public class OrderService {
 
     public List<ManagerOrderView> getAllOrders(String managerId) {
         userService.requireManager(managerId);
-        return orders.values().stream().map(this::toManagerView).toList();
+        return orderRepository.findAll().stream().map(this::toManagerView).toList();
     }
 
     public List<ManagerOrderView> filterOrdersByStatus(String managerId, OrderStatus status) {
         userService.requireManager(managerId);
-        return orders.values().stream()
+        return orderRepository.findAll().stream()
                 .filter(order -> order.getStatus() == status)
                 .map(this::toManagerView)
                 .toList();
@@ -89,16 +90,12 @@ public class OrderService {
 
     /** True when the customer has a paid order containing the product. */
     public boolean hasCustomerPurchased(String customerId, String productId) {
-        return orders.values().stream().anyMatch(order -> order.isOwnedBy(customerId)
+        return orderRepository.findAll().stream().anyMatch(order -> order.isOwnedBy(customerId)
                 && order.isPaid() && order.containsProduct(productId));
     }
 
     public Order getById(String orderId) {
-        Order order = orders.get(orderId);
-        if (order == null) {
-            throw new ResourceNotFoundException("Order not found");
-        }
-        return order;
+        return orderRepository.getById(orderId);
     }
 
     private void validateCheckout(Cart cart) {

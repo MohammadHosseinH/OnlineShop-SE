@@ -1,6 +1,5 @@
 package org.example.service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.example.model.Order;
@@ -9,19 +8,23 @@ import org.example.model.Product;
 import org.example.model.StockChangeLog;
 import org.example.model.StockChangeReason;
 import org.example.model.exception.BusinessRuleException;
+import org.example.repository.StockChangeLogRepository;
 
 /**
- * Stock queries and changes; every change is recorded in a log.
+ * Stock queries and changes; every change is recorded through the
+ * {@link StockChangeLogRepository} abstraction.
  */
 public class StockService {
 
     private static final String SYSTEM_ACTOR = "SYSTEM";
 
-    private final List<StockChangeLog> stockLogs = new ArrayList<>();
+    private final StockChangeLogRepository stockLogRepository;
     private final ProductService productService;
     private final UserService userService;
 
-    public StockService(ProductService productService, UserService userService) {
+    public StockService(StockChangeLogRepository stockLogRepository, ProductService productService,
+                        UserService userService) {
+        this.stockLogRepository = stockLogRepository;
         this.productService = productService;
         this.userService = userService;
     }
@@ -40,9 +43,7 @@ public class StockService {
 
     public List<StockChangeLog> getStockHistory(String managerId, String productId) {
         userService.requireManager(managerId);
-        return stockLogs.stream()
-                .filter(log -> log.getProduct().getId().equals(productId))
-                .toList();
+        return stockLogRepository.findByProductId(productId);
     }
 
     /** Fails when any product of the order is inactive or has too little stock. */
@@ -70,7 +71,7 @@ public class StockService {
         product.adjustStock(delta);
         StockChangeLog log = new StockChangeLog(product, actor, previousLevel,
                 product.getStockQuantity(), reason);
-        stockLogs.add(log);
+        stockLogRepository.save(log);
         return log;
     }
 }

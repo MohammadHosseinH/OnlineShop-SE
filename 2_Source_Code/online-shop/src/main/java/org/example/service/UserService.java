@@ -1,7 +1,5 @@
 package org.example.service;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.Optional;
 
 import org.example.model.Email;
@@ -9,39 +7,39 @@ import org.example.model.PhoneNumber;
 import org.example.model.User;
 import org.example.model.exception.AccessDeniedException;
 import org.example.model.exception.BusinessRuleException;
-import org.example.model.exception.ResourceNotFoundException;
+import org.example.repository.UserRepository;
 import org.example.service.dto.ProfileUpdateRequest;
 
 /**
- * Owns the in-memory user store and the profile use cases.
+ * Profile use cases. Users are stored through the {@link UserRepository} abstraction.
  */
 public class UserService {
 
-    private final Map<String, User> users = new LinkedHashMap<>();
+    private final UserRepository userRepository;
+
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     public void addUser(User user) {
-        users.put(user.getId(), user);
+        userRepository.save(user);
     }
 
     public User getById(String userId) {
-        User user = users.get(userId);
-        if (user == null) {
-            throw new ResourceNotFoundException("User not found");
-        }
-        return user;
+        return userRepository.getById(userId);
     }
 
     public Optional<User> findByIdentifier(String identifier) {
-        return users.values().stream().filter(user -> user.matchesIdentifier(identifier)).findFirst();
+        return userRepository.findByIdentifier(identifier);
     }
 
     public boolean isEmailTaken(Email email, String excludedUserId) {
-        return email != null && users.values().stream()
+        return email != null && userRepository.findAll().stream()
                 .anyMatch(user -> email.equals(user.getEmail()) && !user.getId().equals(excludedUserId));
     }
 
     public boolean isPhoneTaken(PhoneNumber phone, String excludedUserId) {
-        return phone != null && users.values().stream()
+        return phone != null && userRepository.findAll().stream()
                 .anyMatch(user -> phone.equals(user.getPhone()) && !user.getId().equals(excludedUserId));
     }
 

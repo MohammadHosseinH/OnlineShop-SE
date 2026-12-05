@@ -1,20 +1,20 @@
 package org.example.service;
 
-import java.util.HashMap;
-import java.util.Map;
-
 import org.example.model.Cart;
+import org.example.repository.CartRepository;
 
 /**
- * Cart use cases of a customer. Carts are stored per customer id.
+ * Cart use cases of a customer. Carts are stored through the {@link CartRepository} abstraction.
  */
 public class CartService {
 
-    private final Map<String, Cart> carts = new HashMap<>();
+    private final CartRepository cartRepository;
     private final UserService userService;
     private final ProductService productService;
 
-    public CartService(UserService userService, ProductService productService) {
+    public CartService(CartRepository cartRepository, UserService userService,
+                       ProductService productService) {
+        this.cartRepository = cartRepository;
         this.userService = userService;
         this.productService = productService;
     }
@@ -49,6 +49,10 @@ public class CartService {
     }
 
     private Cart getOrCreateCart(String customerId) {
-        return carts.computeIfAbsent(customerId, id -> new Cart(userService.getById(id)));
+        return cartRepository.findByCustomerId(customerId).orElseGet(() -> {
+            Cart cart = new Cart(userService.getById(customerId));
+            cartRepository.save(cart);
+            return cart;
+        });
     }
 }

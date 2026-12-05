@@ -1,13 +1,12 @@
 package org.example.service;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.example.model.Order;
 import org.example.model.Payment;
 import org.example.model.PaymentResult;
 import org.example.model.exception.BusinessRuleException;
+import org.example.repository.PaymentRepository;
 import org.example.service.dto.PaymentRequest;
 
 /**
@@ -15,13 +14,14 @@ import org.example.service.dto.PaymentRequest;
  */
 public class PaymentService {
 
-    private final Map<String, Payment> payments = new LinkedHashMap<>();
+    private final PaymentRepository paymentRepository;
     private final OrderService orderService;
     private final StockService stockService;
     private final PaymentGateway paymentGateway;
 
-    public PaymentService(OrderService orderService, StockService stockService,
-                          PaymentGateway paymentGateway) {
+    public PaymentService(PaymentRepository paymentRepository, OrderService orderService,
+                          StockService stockService, PaymentGateway paymentGateway) {
+        this.paymentRepository = paymentRepository;
         this.orderService = orderService;
         this.stockService = stockService;
         this.paymentGateway = paymentGateway;
@@ -36,7 +36,7 @@ public class PaymentService {
         stockService.ensureStockAvailable(order);
         Payment payment = new Payment(order.getId(), order.getTotalAmount());
         order.addPayment(payment);
-        payments.put(payment.getId(), payment);
+        paymentRepository.save(payment);
         PaymentResult result = paymentGateway.process(
                 new PaymentRequest(order.getId(), customerId, order.getTotalAmount()));
         applyGatewayResult(order, payment, result);
