@@ -8,6 +8,7 @@ import org.example.model.Product;
 import org.example.model.StockChangeLog;
 import org.example.model.StockChangeReason;
 import org.example.model.exception.BusinessRuleException;
+import org.example.repository.ProductRepository;
 import org.example.repository.StockChangeLogRepository;
 
 /**
@@ -19,37 +20,37 @@ public class StockService {
     private static final String SYSTEM_ACTOR = "SYSTEM";
 
     private final StockChangeLogRepository stockLogRepository;
-    private final ProductService productService;
-    private final UserService userService;
+    private final ProductRepository productRepository;
+    private final AccessGuard accessGuard;
 
-    public StockService(StockChangeLogRepository stockLogRepository, ProductService productService,
-                        UserService userService) {
+    public StockService(StockChangeLogRepository stockLogRepository, ProductRepository productRepository,
+                        AccessGuard accessGuard) {
         this.stockLogRepository = stockLogRepository;
-        this.productService = productService;
-        this.userService = userService;
+        this.productRepository = productRepository;
+        this.accessGuard = accessGuard;
     }
 
     public int getStockLevel(String managerId, String productId) {
-        userService.requireManager(managerId);
-        return productService.getById(productId).getStockQuantity();
+        accessGuard.requireManager(managerId);
+        return productRepository.getById(productId).getStockQuantity();
     }
 
     /** Applies a positive or negative stock change requested by a manager. */
     public StockChangeLog changeStock(String managerId, String productId, int delta) {
-        userService.requireManager(managerId);
-        return applyChange(productService.getById(productId), delta, managerId,
+        accessGuard.requireManager(managerId);
+        return applyChange(productRepository.getById(productId), delta, managerId,
                 StockChangeReason.MANAGER_ADJUSTMENT);
     }
 
     public List<StockChangeLog> getStockHistory(String managerId, String productId) {
-        userService.requireManager(managerId);
+        accessGuard.requireManager(managerId);
         return stockLogRepository.findByProductId(productId);
     }
 
     /** Fails when any product of the order is inactive or has too little stock. */
     public void ensureStockAvailable(Order order) {
         for (OrderItem item : order.getItems()) {
-            Product product = productService.getById(item.getProductId());
+            Product product = productRepository.getById(item.getProductId());
             if (!product.isActive() || !product.hasEnoughStock(item.getQuantity())) {
                 throw new BusinessRuleException("'" + item.getProductName()
                         + "' is no longer available in the requested quantity");
@@ -60,7 +61,7 @@ public class StockService {
     /** Reduces stock and counts the sales of a paid order. */
     public void reduceStockForOrder(Order order) {
         for (OrderItem item : order.getItems()) {
-            Product product = productService.getById(item.getProductId());
+            Product product = productRepository.getById(item.getProductId());
             applyChange(product, -item.getQuantity(), SYSTEM_ACTOR, StockChangeReason.ORDER_PAYMENT);
             product.increaseSalesCount(item.getQuantity());
         }

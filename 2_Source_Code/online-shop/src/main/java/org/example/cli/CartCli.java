@@ -6,7 +6,7 @@ import org.example.model.Cart;
 import org.example.model.CartItem;
 import org.example.model.Product;
 import org.example.service.CartService;
-import org.example.service.ProductService;
+import org.example.service.CatalogService;
 
 /**
  * Terminal screens for the shopping cart.
@@ -15,22 +15,22 @@ public class CartCli {
 
     private final ConsoleIO io;
     private final CartService cartService;
-    private final ProductService productService;
+    private final CatalogService catalogService;
     private final ConsoleFormatter formatter;
     private final SessionContext sessionContext;
 
-    public CartCli(ConsoleIO io, CartService cartService, ProductService productService,
+    public CartCli(ConsoleIO io, CartService cartService, CatalogService catalogService,
                    ConsoleFormatter formatter, SessionContext sessionContext) {
         this.io = io;
         this.cartService = cartService;
-        this.productService = productService;
+        this.catalogService = catalogService;
         this.formatter = formatter;
         this.sessionContext = sessionContext;
     }
 
     public void addToCart() {
         io.printHeader("Add to cart");
-        Optional<Product> chosen = io.chooseFrom("Which product?", productService.getActiveProducts(),
+        Optional<Product> chosen = io.chooseFrom("Which product?", catalogService.getActiveProducts(),
                 formatter::formatProductRow);
         if (chosen.isPresent()) {
             int quantity = io.readInt("Quantity");

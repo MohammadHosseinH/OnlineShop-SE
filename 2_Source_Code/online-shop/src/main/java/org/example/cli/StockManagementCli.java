@@ -4,7 +4,7 @@ import java.util.Optional;
 
 import org.example.model.Product;
 import org.example.model.StockChangeLog;
-import org.example.service.ProductService;
+import org.example.service.ProductManagementService;
 import org.example.service.StockService;
 
 /**
@@ -14,15 +14,16 @@ public class StockManagementCli {
 
     private final ConsoleIO io;
     private final StockService stockService;
-    private final ProductService productService;
+    private final ProductManagementService productManagementService;
     private final ConsoleFormatter formatter;
     private final SessionContext sessionContext;
 
-    public StockManagementCli(ConsoleIO io, StockService stockService, ProductService productService,
+    public StockManagementCli(ConsoleIO io, StockService stockService,
+                              ProductManagementService productManagementService,
                               ConsoleFormatter formatter, SessionContext sessionContext) {
         this.io = io;
         this.stockService = stockService;
-        this.productService = productService;
+        this.productManagementService = productManagementService;
         this.formatter = formatter;
         this.sessionContext = sessionContext;
     }
@@ -60,7 +61,7 @@ public class StockManagementCli {
     }
 
     private Optional<Product> chooseProduct() {
-        return io.chooseFrom("Which product?", productService.getAllProducts(sessionContext.getCurrentUserId()),
+        return io.chooseFrom("Which product?", productManagementService.getAllProducts(sessionContext.getCurrentUserId()),
                 formatter::formatProductRow);
     }
 }

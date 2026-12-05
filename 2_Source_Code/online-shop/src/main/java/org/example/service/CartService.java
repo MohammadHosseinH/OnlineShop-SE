@@ -1,7 +1,9 @@
 package org.example.service;
 
 import org.example.model.Cart;
+import org.example.model.User;
 import org.example.repository.CartRepository;
+import org.example.repository.ProductRepository;
 
 /**
  * Cart use cases of a customer. Carts are stored through the {@link CartRepository} abstraction.
@@ -9,24 +11,24 @@ import org.example.repository.CartRepository;
 public class CartService {
 
     private final CartRepository cartRepository;
-    private final UserService userService;
-    private final ProductService productService;
+    private final AccessGuard accessGuard;
+    private final ProductRepository productRepository;
 
-    public CartService(CartRepository cartRepository, UserService userService,
-                       ProductService productService) {
+    public CartService(CartRepository cartRepository, AccessGuard accessGuard,
+                       ProductRepository productRepository) {
         this.cartRepository = cartRepository;
-        this.userService = userService;
-        this.productService = productService;
+        this.accessGuard = accessGuard;
+        this.productRepository = productRepository;
     }
 
     public Cart getCart(String customerId) {
-        userService.requireCustomer(customerId);
-        return getOrCreateCart(customerId);
+        User customer = accessGuard.requireCustomer(customerId);
+        return getOrCreateCart(customer);
     }
 
     public Cart addToCart(String customerId, String productId, int quantity) {
         Cart cart = getCart(customerId);
-        cart.addItem(productService.getById(productId), quantity);
+        cart.addItem(productRepository.getById(productId), quantity);
         return cart;
     }
 
@@ -48,9 +50,9 @@ public class CartService {
         return cart;
     }
 
-    private Cart getOrCreateCart(String customerId) {
-        return cartRepository.findByCustomerId(customerId).orElseGet(() -> {
-            Cart cart = new Cart(userService.getById(customerId));
+    private Cart getOrCreateCart(User customer) {
+        return cartRepository.findByCustomerId(customer.getId()).orElseGet(() -> {
+            Cart cart = new Cart(customer);
             cartRepository.save(cart);
             return cart;
         });

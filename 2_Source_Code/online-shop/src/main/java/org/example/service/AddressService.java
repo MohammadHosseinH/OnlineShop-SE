@@ -14,21 +14,21 @@ import org.example.service.dto.AddressRequest;
  */
 public class AddressService {
 
-    private final UserService userService;
+    private final AccessGuard accessGuard;
 
-    public AddressService(UserService userService) {
-        this.userService = userService;
+    public AddressService(AccessGuard accessGuard) {
+        this.accessGuard = accessGuard;
     }
 
     public Address addAddress(String userId, AddressRequest request) {
-        User user = userService.requireCustomer(userId);
+        User user = accessGuard.requireCustomer(userId);
         Address address = new Address(request.title(), toDetails(request), request.defaultAddress());
         user.addAddress(address);
         return address;
     }
 
     public Address updateAddress(String userId, String addressId, AddressRequest request) {
-        User user = userService.requireCustomer(userId);
+        User user = accessGuard.requireCustomer(userId);
         Address address = findOwnAddress(user, addressId);
         address.update(request.title(), toDetails(request));
         if (request.defaultAddress()) {
@@ -40,15 +40,15 @@ public class AddressService {
     }
 
     public void deleteAddress(String userId, String addressId) {
-        userService.requireCustomer(userId).removeAddress(addressId);
+        accessGuard.requireCustomer(userId).removeAddress(addressId);
     }
 
     public List<Address> getAddresses(String userId) {
-        return userService.requireCustomer(userId).getAddresses();
+        return accessGuard.requireCustomer(userId).getAddresses();
     }
 
     public Address getAddress(String userId, String addressId) {
-        return findOwnAddress(userService.requireCustomer(userId), addressId);
+        return findOwnAddress(accessGuard.requireCustomer(userId), addressId);
     }
 
     private Address findOwnAddress(User user, String addressId) {

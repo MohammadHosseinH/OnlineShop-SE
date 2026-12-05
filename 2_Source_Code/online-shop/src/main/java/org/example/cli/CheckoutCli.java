@@ -6,7 +6,7 @@ import org.example.model.Address;
 import org.example.model.Order;
 import org.example.model.Payment;
 import org.example.service.AddressService;
-import org.example.service.OrderService;
+import org.example.service.CheckoutService;
 import org.example.service.PaymentService;
 import org.example.service.dto.CheckoutSummary;
 
@@ -16,17 +16,17 @@ import org.example.service.dto.CheckoutSummary;
 public class CheckoutCli {
 
     private final ConsoleIO io;
-    private final OrderService orderService;
+    private final CheckoutService checkoutService;
     private final PaymentService paymentService;
     private final AddressService addressService;
     private final ConsoleFormatter formatter;
     private final SessionContext sessionContext;
 
-    public CheckoutCli(ConsoleIO io, OrderService orderService, PaymentService paymentService,
+    public CheckoutCli(ConsoleIO io, CheckoutService checkoutService, PaymentService paymentService,
                        AddressService addressService, ConsoleFormatter formatter,
                        SessionContext sessionContext) {
         this.io = io;
-        this.orderService = orderService;
+        this.checkoutService = checkoutService;
         this.paymentService = paymentService;
         this.addressService = addressService;
         this.formatter = formatter;
@@ -40,13 +40,13 @@ public class CheckoutCli {
         if (addressId.isEmpty()) {
             return;
         }
-        CheckoutSummary summary = orderService.previewCheckout(customerId, addressId.get());
+        CheckoutSummary summary = checkoutService.previewCheckout(customerId, addressId.get());
         io.printLine(formatter.formatCheckoutSummary(summary));
         if (!io.readYesNo("Place this order?")) {
             io.printLine("Order cancelled. Your cart is unchanged.");
             return;
         }
-        Order order = orderService.placeOrder(customerId, addressId.get());
+        Order order = checkoutService.placeOrder(customerId, addressId.get());
         io.printSuccess("Order #" + formatter.shortId(order.getId()) + " placed. Total: "
                 + formatter.formatMoney(order.getTotalAmount()));
         if (io.readYesNo("Pay now?")) {
