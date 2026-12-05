@@ -18,11 +18,11 @@ public class ProfileCli {
     private final ConsoleIO io;
     private final ProfileService profileService;
     private final AddressService addressService;
-    private final ConsoleFormatter formatter;
+    private final UserFormatter formatter;
     private final SessionContext sessionContext;
 
     public ProfileCli(ConsoleIO io, ProfileService profileService, AddressService addressService,
-                      ConsoleFormatter formatter, SessionContext sessionContext) {
+                      UserFormatter formatter, SessionContext sessionContext) {
         this.io = io;
         this.profileService = profileService;
         this.addressService = addressService;

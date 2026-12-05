@@ -24,10 +24,10 @@ public class CatalogCli {
     private final CatalogService catalogService;
     private final CategoryService categoryService;
     private final ReviewService reviewService;
-    private final ConsoleFormatter formatter;
+    private final ProductFormatter formatter;
 
     public CatalogCli(ConsoleIO io, CatalogService catalogService, CategoryService categoryService,
-                      ReviewService reviewService, ConsoleFormatter formatter) {
+                      ReviewService reviewService, ProductFormatter formatter) {
         this.io = io;
         this.catalogService = catalogService;
         this.categoryService = categoryService;

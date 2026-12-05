@@ -2,7 +2,9 @@ package org.example;
 
 import java.util.List;
 
+import org.example.cli.ApplicationLifecycle;
 import org.example.cli.AuthCli;
+import org.example.cli.CartFormatter;
 import org.example.cli.CartCli;
 import org.example.cli.CatalogCli;
 import org.example.cli.CheckoutCli;
@@ -10,12 +12,21 @@ import org.example.cli.CliApplication;
 import org.example.cli.ConsoleFormatter;
 import org.example.cli.ConsoleIO;
 import org.example.cli.OrderCli;
+import org.example.cli.OrderFormatter;
 import org.example.cli.OrderManagementCli;
+import org.example.cli.PaymentCli;
+import org.example.cli.ProductFormatter;
 import org.example.cli.ProductManagementCli;
 import org.example.cli.ProfileCli;
 import org.example.cli.ReviewCli;
 import org.example.cli.SessionContext;
+import org.example.cli.StockFormatter;
 import org.example.cli.StockManagementCli;
+import org.example.cli.UserFormatter;
+import org.example.cli.menu.CustomerMenu;
+import org.example.cli.menu.GuestMenu;
+import org.example.cli.menu.ManagerMenu;
+import org.example.cli.menu.RoleMenu;
 import org.example.repository.CartRepository;
 import org.example.repository.CategoryRepository;
 import org.example.repository.OrderRepository;
@@ -110,29 +121,43 @@ public final class Main {
                 .loadSampleData();
 
         ConsoleIO io = new ConsoleIO(System.in, System.out);
-        ConsoleFormatter formatter = new ConsoleFormatter();
         SessionContext sessionContext = new SessionContext();
+        ApplicationLifecycle lifecycle = new ApplicationLifecycle();
+
+        ConsoleFormatter baseFormatter = new ConsoleFormatter();
+        UserFormatter userFormatter = new UserFormatter(baseFormatter);
+        ProductFormatter productFormatter = new ProductFormatter(baseFormatter);
+        CartFormatter cartFormatter = new CartFormatter(baseFormatter);
+        OrderFormatter orderFormatter = new OrderFormatter(baseFormatter);
+        StockFormatter stockFormatter = new StockFormatter(baseFormatter);
 
         AuthCli authCli = new AuthCli(io, registrationService, authService, passwordRecoveryService,
                 sessionContext);
-        ProfileCli profileCli = new ProfileCli(io, profileService, addressService, formatter, sessionContext);
-        CatalogCli catalogCli = new CatalogCli(io, catalogService, categoryService, reviewService, formatter);
-        CartCli cartCli = new CartCli(io, cartService, catalogService, formatter, sessionContext);
-        CheckoutCli checkoutCli = new CheckoutCli(io, checkoutService, paymentService, addressService,
-                formatter, sessionContext);
-        OrderCli orderCli = new OrderCli(io, orderService, checkoutCli, formatter, sessionContext);
-        ReviewCli reviewCli = new ReviewCli(io, reviewService, formatter, sessionContext);
-        ProductManagementCli productManagementCli = new ProductManagementCli(io, productManagementService,
-                categoryService, formatter, sessionContext);
-        StockManagementCli stockManagementCli = new StockManagementCli(io, stockService,
-                productManagementService, formatter, sessionContext);
-        OrderManagementCli orderManagementCli = new OrderManagementCli(io, orderManagementService, formatter,
+        ProfileCli profileCli = new ProfileCli(io, profileService, addressService, userFormatter, sessionContext);
+        CatalogCli catalogCli = new CatalogCli(io, catalogService, categoryService, reviewService,
+                productFormatter);
+        CartCli cartCli = new CartCli(io, cartService, catalogService, productFormatter, cartFormatter,
                 sessionContext);
+        PaymentCli paymentCli = new PaymentCli(io, paymentService, sessionContext);
+        CheckoutCli checkoutCli = new CheckoutCli(io, checkoutService, addressService, paymentCli,
+                orderFormatter, userFormatter, sessionContext);
+        OrderCli orderCli = new OrderCli(io, orderService, paymentCli, orderFormatter, sessionContext);
+        ReviewCli reviewCli = new ReviewCli(io, reviewService, productFormatter, sessionContext);
+        ProductManagementCli productManagementCli = new ProductManagementCli(io, productManagementService,
+                categoryService, productFormatter, sessionContext);
+        StockManagementCli stockManagementCli = new StockManagementCli(io, stockService,
+                productManagementService, productFormatter, stockFormatter, sessionContext);
+        OrderManagementCli orderManagementCli = new OrderManagementCli(io, orderManagementService,
+                orderFormatter, sessionContext);
+
+        List<RoleMenu> roleMenus = List.of(
+                new GuestMenu(authCli, catalogCli, lifecycle),
+                new ManagerMenu(authCli, catalogCli, productManagementCli, stockManagementCli,
+                        orderManagementCli),
+                new CustomerMenu(authCli, catalogCli, cartCli, checkoutCli, orderCli, reviewCli, profileCli));
 
         io.printLine("Demo manager account -> " + SampleDataLoader.MANAGER_EMAIL
                 + " / " + SampleDataLoader.MANAGER_PASSWORD);
-        return new CliApplication(io, sessionContext, authCli, profileCli, catalogCli, cartCli,
-                checkoutCli, orderCli, reviewCli, productManagementCli, stockManagementCli,
-                orderManagementCli);
+        return new CliApplication(io, sessionContext, roleMenus, lifecycle);
     }
 }

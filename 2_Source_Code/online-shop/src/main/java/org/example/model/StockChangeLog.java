@@ -8,6 +8,9 @@ import java.util.UUID;
  */
 public class StockChangeLog {
 
+    /** Actor recorded for changes made by the system itself (e.g. a paid order). */
+    public static final String SYSTEM_ACTOR = "SYSTEM";
+
     private final String id = UUID.randomUUID().toString();
     private final Product product;
     private final String changedBy;
@@ -33,6 +36,10 @@ public class StockChangeLog {
 
     public String getChangedBy() {
         return changedBy;
+    }
+
+    public boolean isSystemChange() {
+        return SYSTEM_ACTOR.equals(changedBy);
     }
 
     public int getPreviousLevel() {

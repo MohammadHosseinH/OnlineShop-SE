@@ -13,15 +13,15 @@ public class OrderCli {
 
     private final ConsoleIO io;
     private final OrderService orderService;
-    private final CheckoutCli checkoutCli;
-    private final ConsoleFormatter formatter;
+    private final PaymentCli paymentCli;
+    private final OrderFormatter formatter;
     private final SessionContext sessionContext;
 
-    public OrderCli(ConsoleIO io, OrderService orderService, CheckoutCli checkoutCli,
-                    ConsoleFormatter formatter, SessionContext sessionContext) {
+    public OrderCli(ConsoleIO io, OrderService orderService, PaymentCli paymentCli,
+                    OrderFormatter formatter, SessionContext sessionContext) {
         this.io = io;
         this.orderService = orderService;
-        this.checkoutCli = checkoutCli;
+        this.paymentCli = paymentCli;
         this.formatter = formatter;
         this.sessionContext = sessionContext;
     }
@@ -46,7 +46,7 @@ public class OrderCli {
         Order order = chosen.get();
         io.printLine(formatter.formatOrderDetails(order));
         if (order.canBePaid() && io.readYesNo("This order is not paid. Pay now?")) {
-            checkoutCli.payForOrder(order.getId());
+            paymentCli.payForOrder(order.getId());
         }
     }
 }

@@ -15,16 +15,19 @@ public class StockManagementCli {
     private final ConsoleIO io;
     private final StockService stockService;
     private final ProductManagementService productManagementService;
-    private final ConsoleFormatter formatter;
+    private final ProductFormatter productFormatter;
+    private final StockFormatter stockFormatter;
     private final SessionContext sessionContext;
 
     public StockManagementCli(ConsoleIO io, StockService stockService,
                               ProductManagementService productManagementService,
-                              ConsoleFormatter formatter, SessionContext sessionContext) {
+                              ProductFormatter productFormatter, StockFormatter stockFormatter,
+                              SessionContext sessionContext) {
         this.io = io;
         this.stockService = stockService;
         this.productManagementService = productManagementService;
-        this.formatter = formatter;
+        this.productFormatter = productFormatter;
+        this.stockFormatter = stockFormatter;
         this.sessionContext = sessionContext;
     }
 
@@ -56,12 +59,12 @@ public class StockManagementCli {
             if (history.isEmpty()) {
                 io.printLine("No stock changes recorded yet.");
             }
-            history.forEach(log -> io.printLine("  " + formatter.formatStockLog(log)));
+            history.forEach(log -> io.printLine("  " + stockFormatter.formatStockLog(log)));
         }
     }
 
     private Optional<Product> chooseProduct() {
         return io.chooseFrom("Which product?", productManagementService.getAllProducts(sessionContext.getCurrentUserId()),
-                formatter::formatProductRow);
+                productFormatter::formatProductRow);
     }
 }

@@ -17,8 +17,6 @@ import org.example.repository.StockChangeLogRepository;
  */
 public class StockService implements StockAvailabilityChecker, OrderPaidListener {
 
-    private static final String SYSTEM_ACTOR = "SYSTEM";
-
     private final StockChangeLogRepository stockLogRepository;
     private final ProductRepository productRepository;
     private final AccessGuard accessGuard;
@@ -64,7 +62,7 @@ public class StockService implements StockAvailabilityChecker, OrderPaidListener
     public void onOrderPaid(Order order) {
         for (OrderItem item : order.getItems()) {
             Product product = productRepository.getById(item.getProductId());
-            applyChange(product, -item.getQuantity(), SYSTEM_ACTOR, StockChangeReason.ORDER_PAYMENT);
+            applyChange(product, -item.getQuantity(), StockChangeLog.SYSTEM_ACTOR, StockChangeReason.ORDER_PAYMENT);
             product.increaseSalesCount(item.getQuantity());
         }
     }

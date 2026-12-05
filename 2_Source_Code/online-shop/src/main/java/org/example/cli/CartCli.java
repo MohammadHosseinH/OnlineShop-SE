@@ -16,32 +16,35 @@ public class CartCli {
     private final ConsoleIO io;
     private final CartService cartService;
     private final CatalogService catalogService;
-    private final ConsoleFormatter formatter;
+    private final ProductFormatter productFormatter;
+    private final CartFormatter cartFormatter;
     private final SessionContext sessionContext;
 
     public CartCli(ConsoleIO io, CartService cartService, CatalogService catalogService,
-                   ConsoleFormatter formatter, SessionContext sessionContext) {
+                   ProductFormatter productFormatter, CartFormatter cartFormatter,
+                   SessionContext sessionContext) {
         this.io = io;
         this.cartService = cartService;
         this.catalogService = catalogService;
-        this.formatter = formatter;
+        this.productFormatter = productFormatter;
+        this.cartFormatter = cartFormatter;
         this.sessionContext = sessionContext;
     }
 
     public void addToCart() {
         io.printHeader("Add to cart");
         Optional<Product> chosen = io.chooseFrom("Which product?", catalogService.getActiveProducts(),
-                formatter::formatProductRow);
+                productFormatter::formatProductRow);
         if (chosen.isPresent()) {
             int quantity = io.readInt("Quantity");
             Cart cart = cartService.addToCart(sessionContext.getCurrentUserId(), chosen.get().getId(), quantity);
-            io.printSuccess("Added. Cart total: " + formatter.formatMoney(cart.calculateTotal()));
+            io.printSuccess("Added. " + cartFormatter.formatCartTotal(cart));
         }
     }
 
     public void showCart() {
         io.printHeader("My cart");
-        io.printLine(formatter.formatCart(cartService.getCart(sessionContext.getCurrentUserId())));
+        io.printLine(cartFormatter.formatCart(cartService.getCart(sessionContext.getCurrentUserId())));
     }
 
     public void editCart() {
@@ -64,7 +67,7 @@ public class CartCli {
             int quantity = io.readInt("New quantity");
             Cart cart = cartService.updateQuantity(sessionContext.getCurrentUserId(),
                     item.get().getProduct().getId(), quantity);
-            io.printSuccess("Quantity updated. Cart total: " + formatter.formatMoney(cart.calculateTotal()));
+            io.printSuccess("Quantity updated. " + cartFormatter.formatCartTotal(cart));
         }
     }
 
@@ -73,7 +76,7 @@ public class CartCli {
         if (item.isPresent()) {
             Cart cart = cartService.removeFromCart(sessionContext.getCurrentUserId(),
                     item.get().getProduct().getId());
-            io.printSuccess("Item removed. Cart total: " + formatter.formatMoney(cart.calculateTotal()));
+            io.printSuccess("Item removed. " + cartFormatter.formatCartTotal(cart));
         }
     }
 
@@ -86,7 +89,6 @@ public class CartCli {
 
     private Optional<CartItem> chooseCartItem(String title) {
         Cart cart = cartService.getCart(sessionContext.getCurrentUserId());
-        return io.chooseFrom(title, cart.getItems(),
-                item -> item.getProduct().getName() + " x " + item.getQuantity());
+        return io.chooseFrom(title, cart.getItems(), cartFormatter::formatCartItemRow);
     }
 }

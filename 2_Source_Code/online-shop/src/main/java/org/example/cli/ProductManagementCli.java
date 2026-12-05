@@ -20,12 +20,12 @@ public class ProductManagementCli {
     private final ConsoleIO io;
     private final ProductManagementService productManagementService;
     private final CategoryService categoryService;
-    private final ConsoleFormatter formatter;
+    private final ProductFormatter formatter;
     private final SessionContext sessionContext;
 
     public ProductManagementCli(ConsoleIO io, ProductManagementService productManagementService,
                                 CategoryService categoryService,
-                                ConsoleFormatter formatter, SessionContext sessionContext) {
+                                ProductFormatter formatter, SessionContext sessionContext) {
         this.io = io;
         this.productManagementService = productManagementService;
         this.categoryService = categoryService;

@@ -15,10 +15,10 @@ public class OrderManagementCli {
 
     private final ConsoleIO io;
     private final OrderManagementService orderManagementService;
-    private final ConsoleFormatter formatter;
+    private final OrderFormatter formatter;
     private final SessionContext sessionContext;
 
-    public OrderManagementCli(ConsoleIO io, OrderManagementService orderManagementService, ConsoleFormatter formatter,
+    public OrderManagementCli(ConsoleIO io, OrderManagementService orderManagementService, OrderFormatter formatter,
                               SessionContext sessionContext) {
         this.io = io;
         this.orderManagementService = orderManagementService;
@@ -44,7 +44,7 @@ public class OrderManagementCli {
     public void showOrderDetails() {
         io.printHeader("Order details");
         Optional<ManagerOrderView> chosen = io.chooseFrom("Which order?",
-                orderManagementService.getAllOrders(sessionContext.getCurrentUserId()), this::formatRow);
+                orderManagementService.getAllOrders(sessionContext.getCurrentUserId()), formatter::formatManagerOrderRow);
         chosen.ifPresent(view -> io.printLine(formatter.formatManagerOrder(view)));
     }
 
@@ -52,11 +52,6 @@ public class OrderManagementCli {
         if (orders.isEmpty()) {
             io.printLine("No orders found.");
         }
-        orders.forEach(view -> io.printLine("  " + formatRow(view)));
-    }
-
-    private String formatRow(ManagerOrderView view) {
-        return String.format("#%s  %-16s %s  %s", formatter.shortId(view.orderId()), view.status(),
-                formatter.formatMoney(view.totalAmount()), view.customerName());
+        orders.forEach(view -> io.printLine("  " + formatter.formatManagerOrderRow(view)));
     }
 }
