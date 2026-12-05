@@ -6,7 +6,7 @@ import java.util.Optional;
 import org.example.model.Address;
 import org.example.model.User;
 import org.example.service.AddressService;
-import org.example.service.UserService;
+import org.example.service.ProfileService;
 import org.example.service.dto.AddressRequest;
 import org.example.service.dto.ProfileUpdateRequest;
 
@@ -16,15 +16,15 @@ import org.example.service.dto.ProfileUpdateRequest;
 public class ProfileCli {
 
     private final ConsoleIO io;
-    private final UserService userService;
+    private final ProfileService profileService;
     private final AddressService addressService;
-    private final ConsoleFormatter formatter;
+    private final UserFormatter formatter;
     private final SessionContext sessionContext;
 
-    public ProfileCli(ConsoleIO io, UserService userService, AddressService addressService,
-                      ConsoleFormatter formatter, SessionContext sessionContext) {
+    public ProfileCli(ConsoleIO io, ProfileService profileService, AddressService addressService,
+                      UserFormatter formatter, SessionContext sessionContext) {
         this.io = io;
-        this.userService = userService;
+        this.profileService = profileService;
         this.addressService = addressService;
         this.formatter = formatter;
         this.sessionContext = sessionContext;
@@ -32,18 +32,18 @@ public class ProfileCli {
 
     public void showProfile() {
         io.printHeader("My profile");
-        io.printLine(formatter.formatProfile(userService.getProfile(sessionContext.getCurrentUserId())));
+        io.printLine(formatter.formatProfile(profileService.getProfile(sessionContext.getCurrentUserId())));
     }
 
     public void editProfile() {
         io.printHeader("Edit profile");
-        User user = userService.getProfile(sessionContext.getCurrentUserId());
+        User user = profileService.getProfile(sessionContext.getCurrentUserId());
         io.printLine("Current data:");
         io.printLine(formatter.formatProfile(user));
         String fullName = io.readLine("New full name");
         String email = io.readLine("New e-mail (optional)");
         String phone = io.readLine("New phone number (optional)");
-        userService.updateProfile(user.getId(), new ProfileUpdateRequest(fullName, email, phone));
+        profileService.updateProfile(user.getId(), new ProfileUpdateRequest(fullName, email, phone));
         io.printSuccess("Profile updated.");
     }
 

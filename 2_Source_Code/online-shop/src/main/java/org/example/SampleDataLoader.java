@@ -7,10 +7,10 @@ import org.example.model.Category;
 import org.example.model.Email;
 import org.example.model.User;
 import org.example.model.UserRole;
+import org.example.repository.UserRepository;
 import org.example.service.CategoryService;
 import org.example.service.PasswordEncoder;
-import org.example.service.ProductService;
-import org.example.service.UserService;
+import org.example.service.ProductManagementService;
 import org.example.service.dto.ProductRequest;
 
 /**
@@ -21,16 +21,17 @@ public class SampleDataLoader {
     public static final String MANAGER_EMAIL = "manager@shop.com";
     public static final String MANAGER_PASSWORD = "Manager123";
 
-    private final UserService userService;
+    private final UserRepository userRepository;
     private final CategoryService categoryService;
-    private final ProductService productService;
+    private final ProductManagementService productManagementService;
     private final PasswordEncoder passwordEncoder;
 
-    public SampleDataLoader(UserService userService, CategoryService categoryService,
-                            ProductService productService, PasswordEncoder passwordEncoder) {
-        this.userService = userService;
+    public SampleDataLoader(UserRepository userRepository, CategoryService categoryService,
+                            ProductManagementService productManagementService,
+                            PasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository;
         this.categoryService = categoryService;
-        this.productService = productService;
+        this.productManagementService = productManagementService;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -43,7 +44,7 @@ public class SampleDataLoader {
     private User createDefaultManager() {
         User manager = new User("Shop Manager", new Email(MANAGER_EMAIL), null,
                 passwordEncoder.encode(MANAGER_PASSWORD), UserRole.MANAGER);
-        userService.addUser(manager);
+        userRepository.save(manager);
         return manager;
     }
 
@@ -72,7 +73,7 @@ public class SampleDataLoader {
 
     private void addProduct(User manager, String name, String description, String price,
                             String brand, int stock, String categoryId) {
-        productService.createProduct(manager.getId(), new ProductRequest(name, description,
-                new BigDecimal(price), brand, List.of(), stock, categoryId));
+        productManagementService.createProduct(manager.getId(), new ProductRequest(name, description,
+                new BigDecimal(price), brand, List.of(), categoryId), stock);
     }
 }

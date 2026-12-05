@@ -4,7 +4,7 @@ import java.util.Optional;
 
 import org.example.model.Product;
 import org.example.model.StockChangeLog;
-import org.example.service.ProductService;
+import org.example.service.ProductManagementService;
 import org.example.service.StockService;
 
 /**
@@ -14,16 +14,20 @@ public class StockManagementCli {
 
     private final ConsoleIO io;
     private final StockService stockService;
-    private final ProductService productService;
-    private final ConsoleFormatter formatter;
+    private final ProductManagementService productManagementService;
+    private final ProductFormatter productFormatter;
+    private final StockFormatter stockFormatter;
     private final SessionContext sessionContext;
 
-    public StockManagementCli(ConsoleIO io, StockService stockService, ProductService productService,
-                              ConsoleFormatter formatter, SessionContext sessionContext) {
+    public StockManagementCli(ConsoleIO io, StockService stockService,
+                              ProductManagementService productManagementService,
+                              ProductFormatter productFormatter, StockFormatter stockFormatter,
+                              SessionContext sessionContext) {
         this.io = io;
         this.stockService = stockService;
-        this.productService = productService;
-        this.formatter = formatter;
+        this.productManagementService = productManagementService;
+        this.productFormatter = productFormatter;
+        this.stockFormatter = stockFormatter;
         this.sessionContext = sessionContext;
     }
 
@@ -55,12 +59,12 @@ public class StockManagementCli {
             if (history.isEmpty()) {
                 io.printLine("No stock changes recorded yet.");
             }
-            history.forEach(log -> io.printLine("  " + formatter.formatStockLog(log)));
+            history.forEach(log -> io.printLine("  " + stockFormatter.formatStockLog(log)));
         }
     }
 
     private Optional<Product> chooseProduct() {
-        return io.chooseFrom("Which product?", productService.getAllProducts(sessionContext.getCurrentUserId()),
-                formatter::formatProductRow);
+        return io.chooseFrom("Which product?", productManagementService.getAllProducts(sessionContext.getCurrentUserId()),
+                productFormatter::formatProductRow);
     }
 }
