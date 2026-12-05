@@ -1,30 +1,36 @@
 @startuml
- title Deployment Diagram - Online Shop (Phase 1 implementation)
+title Deployment Diagram - Online Shop (Phase 2)
 left to right direction
 node "User Workstation" as workstation {
   artifact "Terminal / Console" as terminal
 }
 node "Java Runtime Environment\nJava 17 JVM" as jvm {
-  artifact "online-shop application\n(org.example.Main)" as app
-  artifact "CLI classes\n(org.example.cli)" as cli
+  artifact "online-shop-1.0-SNAPSHOT.jar\n(main class org.example.Main)" as app
+  artifact "CLI and menu classes\n(org.example.cli, cli.menu)" as cli
   artifact "Service classes\n(org.example.service)" as services
-  artifact "Domain classes\n(org.example.model)" as model
   artifact "DTO classes\n(org.example.service.dto)" as dto
+  artifact "Repository interfaces\n(org.example.repository)" as repo
+  artifact "In-memory repositories\n(org.example.repository.inmemory)" as inmem
+  artifact "Domain classes\n(org.example.model, model.filter)" as model
   artifact "SimulatedPaymentGateway\n(in-process adapter)" as gateway
-  database "In-memory state\nMaps and Lists\nowned by services" as memory
+  database "In-memory state\nLinkedHashMap inside\nInMemoryRepository" as memory
 }
 terminal <--> app : standard input / output
 app ..> cli : starts
 app ..> services : wires
-app ..> model : loads domain classes
+app ..> inmem : selects implementations
+cli ..> services : calls use cases
 services ..> dto : exchanges objects
 services ..> model : manipulates objects
-services ..> gateway : in-process call
-services --> memory : stores runtime state
+services ..> repo : uses abstractions
+inmem ..|> repo : implements
+inmem --> memory : stores runtime state
+services ..> gateway : in-process call via PaymentGateway
 note bottom of jvm
-  The provided source code is a single-process
-  command-line application. No web server,
-  remote database, container or network payment
-  provider is implemented in Phase 1.
+  Single-process command-line application.
+  No web server, remote database, container or
+  network payment provider is used. A database
+  could be added as another repository
+  implementation without changing the services.
 end note
 @enduml
