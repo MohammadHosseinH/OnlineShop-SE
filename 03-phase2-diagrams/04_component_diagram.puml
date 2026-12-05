@@ -1,0 +1,45 @@
+@startuml
+ title Component Diagram - Online Shop (Phase 1 implementation)
+skinparam componentStyle uml2
+left to right direction
+actor Customer
+actor Manager
+component "CLI Presentation\n(org.example.cli)" as CLI
+component "Application Bootstrap\n(Main, SampleDataLoader)" as BOOT
+component "Service Layer\n(org.example.service)" as SERVICES
+component "DTO Package\n(org.example.service.dto)" as DTO
+component "Domain Model\n(org.example.model)" as MODEL
+component "Domain Exceptions\n(org.example.model.exception)" as EXC
+component "Payment Gateway Port\nPaymentGateway" as PAYPORT
+component "Simulated Payment Adapter\nSimulatedPaymentGateway" as PAYADAPTER
+component "Password Encoder Port\nPasswordEncoder" as ENCPORT
+component "SHA-256 Encoder\nSha256PasswordEncoder" as ENCADAPTER
+
+Customer --> CLI
+Manager --> CLI
+BOOT ..> CLI : constructs and wires
+BOOT ..> SERVICES : constructs services
+BOOT ..> PAYADAPTER : selects implementation
+BOOT ..> ENCADAPTER : selects implementation
+CLI --> SERVICES : invokes use cases
+CLI --> DTO : request / response data
+SERVICES --> MODEL : domain operations
+SERVICES --> DTO : creates / consumes DTOs
+SERVICES ..> EXC : throws domain exceptions
+CLI ..> EXC : catches and displays
+SERVICES --> PAYPORT : depends on abstraction
+PAYADAPTER ..|> PAYPORT : realizes
+SERVICES --> ENCPORT : password hashing abstraction
+ENCADAPTER ..|> ENCPORT : realizes
+note bottom of SERVICES
+  In-memory Map/List storage is owned directly
+  by service classes (e.g. UserService,
+  ProductService, OrderService, PaymentService).
+  No Repository, database or persistence component
+  exists in this version.
+end note
+note right of MODEL
+  Domain model has no dependency
+  on CLI or Service packages.
+end note
+@enduml
