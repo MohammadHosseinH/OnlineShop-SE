@@ -1,27 +1,30 @@
 package org.example.model;
 
-import org.example.model.exception.ValidationException;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.example.model.filter.BrandCriterion;
+import org.example.model.filter.CategoryCriterion;
+import org.example.model.filter.InStockCriterion;
+import org.example.model.filter.MinimumRatingCriterion;
+import org.example.model.filter.PriceRangeCriterion;
+import org.example.model.filter.ProductCriterion;
 
 /**
  * Immutable set of optional product filters. Create it with {@link #builder()}.
+ *
+ * <p>The filter is a list of {@link ProductCriterion} objects that must all be satisfied.
+ * It is closed for modification but open for extension: a new kind of filter is a new
+ * criterion class, added through {@link Builder#criterion(ProductCriterion)} (OCP).
  */
 public final class ProductFilter {
 
     private final String categoryId;
-    private final Money minPrice;
-    private final Money maxPrice;
-    private final String brand;
-    private final Double minRating;
-    private final boolean inStockOnly;
+    private final List<ProductCriterion> criteria;
 
-    private ProductFilter(Builder builder) {
-        this.categoryId = builder.categoryId;
-        this.minPrice = builder.minPrice;
-        this.maxPrice = builder.maxPrice;
-        this.brand = builder.brand;
-        this.minRating = builder.minRating;
-        this.inStockOnly = builder.inStockOnly;
-        validate();
+    private ProductFilter(String categoryId, List<ProductCriterion> criteria) {
+        this.categoryId = categoryId;
+        this.criteria = List.copyOf(criteria);
     }
 
     public static Builder builder() {
@@ -34,45 +37,12 @@ public final class ProductFilter {
     }
 
     public boolean matches(Product product) {
-        return matchesCategory(product) && matchesPrice(product) && matchesBrand(product)
-                && matchesRating(product) && matchesStock(product);
+        return criteria.stream().allMatch(criterion -> criterion.isSatisfiedBy(product));
     }
 
+    /** The category the filter is limited to, or {@code null} for any category. */
     public String getCategoryId() {
         return categoryId;
-    }
-
-    private boolean matchesCategory(Product product) {
-        return categoryId == null || categoryId.equals(product.getCategory().getId());
-    }
-
-    private boolean matchesPrice(Product product) {
-        Money price = product.getPrice();
-        boolean aboveMin = minPrice == null || !minPrice.isGreaterThan(price);
-        boolean belowMax = maxPrice == null || !price.isGreaterThan(maxPrice);
-        return aboveMin && belowMax;
-    }
-
-    private boolean matchesBrand(Product product) {
-        return brand == null || brand.equalsIgnoreCase(product.getBrand());
-    }
-
-    private boolean matchesRating(Product product) {
-        return minRating == null || product.getAverageRating() >= minRating;
-    }
-
-    private boolean matchesStock(Product product) {
-        return !inStockOnly || product.hasEnoughStock(1);
-    }
-
-    private void validate() {
-        if (minPrice != null && maxPrice != null && minPrice.isGreaterThan(maxPrice)) {
-            throw new ValidationException("minimum price must not be greater than maximum price");
-        }
-        if (minRating != null && (minRating < Rating.MIN_VALUE || minRating > Rating.MAX_VALUE)) {
-            throw new ValidationException("minimum rating must be between "
-                    + Rating.MIN_VALUE + " and " + Rating.MAX_VALUE);
-        }
     }
 
     /** Fluent builder of {@link ProductFilter}. */
@@ -84,6 +54,7 @@ public final class ProductFilter {
         private String brand;
         private Double minRating;
         private boolean inStockOnly;
+        private final List<ProductCriterion> extraCriteria = new ArrayList<>();
 
         private Builder() {
         }
@@ -118,8 +89,31 @@ public final class ProductFilter {
             return this;
         }
 
+        /** Adds any further condition without changing this class. */
+        public Builder criterion(ProductCriterion criterion) {
+            this.extraCriteria.add(Validations.requireNonNull(criterion, "criterion"));
+            return this;
+        }
+
         public ProductFilter build() {
-            return new ProductFilter(this);
+            List<ProductCriterion> criteria = new ArrayList<>();
+            if (categoryId != null) {
+                criteria.add(new CategoryCriterion(categoryId));
+            }
+            if (minPrice != null || maxPrice != null) {
+                criteria.add(new PriceRangeCriterion(minPrice, maxPrice));
+            }
+            if (brand != null) {
+                criteria.add(new BrandCriterion(brand));
+            }
+            if (minRating != null) {
+                criteria.add(new MinimumRatingCriterion(minRating));
+            }
+            if (inStockOnly) {
+                criteria.add(new InStockCriterion());
+            }
+            criteria.addAll(extraCriteria);
+            return new ProductFilter(categoryId, criteria);
         }
     }
 }
